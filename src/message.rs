@@ -15,7 +15,6 @@ use crate::{
     pause::{parse_pause_attrs, EthtoolPauseAttr},
     ring::{parse_ring_attrs, EthtoolRingAttr},
     tsinfo::{parse_tsinfo_attrs, EthtoolTsInfoAttr},
-    EthtoolHeaderAttr,
 };
 
 const ETHTOOL_MSG_PAUSE_GET: u8 = 21;
@@ -163,61 +162,6 @@ impl GenlFamily for EthtoolMessage {
 impl EthtoolMessage {
     pub fn new(cmd: EthtoolCmd, attrs: Vec<EthtoolAttr>) -> Self {
         Self { cmd, attrs }
-    }
-
-    /// Whether this query has no target interface and should be sent as a
-    /// dump.
-    pub fn is_dump(&self) -> bool {
-        !self.attrs.iter().any(EthtoolAttr::has_device)
-    }
-}
-
-impl EthtoolAttr {
-    fn has_device(&self) -> bool {
-        let header = match self {
-            Self::Pause(attr) => match attr {
-                EthtoolPauseAttr::Header(header) => header,
-                _ => return false,
-            },
-            Self::Feature(attr) => match attr {
-                EthtoolFeatureAttr::Header(header) => header,
-                _ => return false,
-            },
-            Self::LinkMode(attr) => match attr {
-                EthtoolLinkModeAttr::Header(header) => header,
-                _ => return false,
-            },
-            Self::Ring(attr) => match attr {
-                EthtoolRingAttr::Header(header) => header,
-                _ => return false,
-            },
-            Self::Coalesce(attr) => match attr {
-                EthtoolCoalesceAttr::Header(header) => header,
-                _ => return false,
-            },
-            Self::TsInfo(attr) => match attr {
-                EthtoolTsInfoAttr::Header(header) => header,
-                _ => return false,
-            },
-            Self::Fec(attr) => match attr {
-                EthtoolFecAttr::Header(header) => header,
-                _ => return false,
-            },
-            Self::Channel(attr) => match attr {
-                EthtoolChannelAttr::Header(header) => header,
-                _ => return false,
-            },
-            Self::ModuleEeprom(attr) => match attr {
-                EthtoolModuleEepromAttr::Header(header) => header,
-                _ => return false,
-            },
-        };
-        header.iter().any(|header| {
-            matches!(
-                header,
-                EthtoolHeaderAttr::DevIndex(_) | EthtoolHeaderAttr::DevName(_)
-            )
-        })
     }
 }
 
