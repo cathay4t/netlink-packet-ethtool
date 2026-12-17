@@ -79,7 +79,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for EthtoolPauseStatAttr {
 #[non_exhaustive]
 pub enum EthtoolPauseAttr {
     Header(Vec<EthtoolHeaderAttr>),
-    AutoNeg(bool),
+    Autoneg(bool),
     Rx(bool),
     Tx(bool),
     Stats(Vec<EthtoolPauseStatAttr>),
@@ -91,7 +91,7 @@ impl Nla for EthtoolPauseAttr {
     fn kind(&self) -> u16 {
         match self {
             Self::Header(_) => ETHTOOL_A_PAUSE_HEADER | NLA_F_NESTED,
-            Self::AutoNeg(_) => ETHTOOL_A_PAUSE_AUTONEG,
+            Self::Autoneg(_) => ETHTOOL_A_PAUSE_AUTONEG,
             Self::Rx(_) => ETHTOOL_A_PAUSE_RX,
             Self::Tx(_) => ETHTOOL_A_PAUSE_TX,
             Self::Stats(_) => ETHTOOL_A_PAUSE_STATS | NLA_F_NESTED,
@@ -103,7 +103,7 @@ impl Nla for EthtoolPauseAttr {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Header(ref attrs) => attrs.emit_nested(out)?,
-            Self::AutoNeg(value) | Self::Rx(value) | Self::Tx(value) => {
+            Self::Autoneg(value) | Self::Rx(value) | Self::Tx(value) => {
                 out.push(*value as u8)
             }
             Self::Stats(ref attrs) => attrs.emit_nested(out)?,
@@ -128,7 +128,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for EthtoolPauseAttr {
                 }
                 Self::Header(attrs)
             }
-            ETHTOOL_A_PAUSE_AUTONEG => Self::AutoNeg(
+            ETHTOOL_A_PAUSE_AUTONEG => Self::Autoneg(
                 parse_u8(payload)
                     .context("invalid ETHTOOL_A_PAUSE_AUTONEG value")?
                     != 0,
@@ -187,7 +187,7 @@ mod tests {
 
         assert_eq!(
             EthtoolPauseAttr::parse(&nla).unwrap(),
-            EthtoolPauseAttr::AutoNeg(true)
+            EthtoolPauseAttr::Autoneg(true)
         );
     }
 }
