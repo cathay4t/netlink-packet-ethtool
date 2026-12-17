@@ -186,7 +186,7 @@ pub enum EthtoolFecStatAttr {
     /// Uncorrectable blocks, total and per lane.
     Uncorrected(Vec<u64>),
     /// Corrected bits, total and per lane.
-    CorrectBits(Vec<u64>),
+    CorrectedBits(Vec<u64>),
     Other(DefaultNla),
 }
 
@@ -195,7 +195,7 @@ impl Nla for EthtoolFecStatAttr {
         match self {
             Self::Corrected(_) => ETHTOOL_A_FEC_STAT_CORRECTED,
             Self::Uncorrected(_) => ETHTOOL_A_FEC_STAT_UNCORR,
-            Self::CorrectBits(_) => ETHTOOL_A_FEC_STAT_CORR_BITS,
+            Self::CorrectedBits(_) => ETHTOOL_A_FEC_STAT_CORR_BITS,
             Self::Other(attr) => attr.kind(),
         }
     }
@@ -204,7 +204,7 @@ impl Nla for EthtoolFecStatAttr {
         match self {
             Self::Corrected(values)
             | Self::Uncorrected(values)
-            | Self::CorrectBits(values) => {
+            | Self::CorrectedBits(values) => {
                 for value in values {
                     append_u64(out, *value);
                 }
@@ -248,7 +248,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for EthtoolFecStatAttr {
                 )?)
             }
             ETHTOOL_A_FEC_STAT_CORR_BITS => {
-                Self::CorrectBits(parse_u64_values(payload).context(
+                Self::CorrectedBits(parse_u64_values(payload).context(
                     format!("Invalid ETHTOOL_A_FEC_STAT_CORR_BITS {payload:?}"),
                 )?)
             }

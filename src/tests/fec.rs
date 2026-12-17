@@ -154,7 +154,7 @@ fn test_parsing_fec_stats_netdevsim() {
     assert_eq!(stats.len(), 6);
     assert_eq!(stats[0], EthtoolFecStatAttr::Corrected(vec![123]));
     assert_eq!(stats[1], EthtoolFecStatAttr::Uncorrected(vec![4]));
-    assert_eq!(stats[2], EthtoolFecStatAttr::CorrectBits(vec![]));
+    assert_eq!(stats[2], EthtoolFecStatAttr::CorrectedBits(vec![]));
     // ETHTOOL_A_FEC_STAT_HIST per lane histogram attributes
     for stat in &stats[3..] {
         match stat {
