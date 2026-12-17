@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 use netlink_packet_core::{
-    DecodeError, Emitable, EncodeError, Nla, ParseableParametrized,
+    DecodeError, EmitWriter, Emitable, EncodeError, Nla, ParseableParametrized,
 };
 use netlink_packet_generic::{GenlFamily, GenlHeader};
 
@@ -124,7 +124,7 @@ impl Nla for EthtoolAttr {
         }
     }
 
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Pause(attr) => attr.emit_value(out),
             Self::Feature(attr) => attr.emit_value(out),
@@ -151,7 +151,7 @@ impl GenlFamily for EthtoolMessage {
         "ethtool"
     }
 
-    fn version(&self) -> u8 {
+    fn outbound_version() -> u8 {
         1
     }
 
@@ -222,8 +222,8 @@ impl EthtoolAttr {
 }
 
 impl Emitable for EthtoolMessage {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
-        self.nlas.as_slice().emit(out)
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
+        self.nlas.emit_nested(out)
     }
 }
 

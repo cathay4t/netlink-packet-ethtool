@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: MIT
 
 use netlink_packet_core::{
-    append_u32, parse_u32, DecodeError, DefaultNla, Emitable, EncodeError,
-    ErrorContext, Nla, NlaBuffer, NlasIterator, Parseable, NLA_F_NESTED,
+    append_u32, parse_u32, DecodeError, DefaultNla, EmitWriter, Emitable,
+    EncodeError, ErrorContext, Nla, NlaBuffer, NlasIterator, Parseable,
+    NLA_F_NESTED,
 };
 
 use crate::{bitset::EthtoolBitset, EthtoolAttr, EthtoolHeader};
@@ -38,13 +39,13 @@ impl Nla for EthtoolTsInfoAttr {
         }
     }
 
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            Self::Header(ref nlas) => nlas.as_slice().emit(out)?,
+            Self::Header(ref nlas) => nlas.emit_nested(out)?,
             Self::Other(ref attr) => attr.emit_value(out)?,
             Self::Timestamping(bitset)
             | Self::TxTypes(bitset)
-            | Self::RxFilters(bitset) => bitset.emit(out)?,
+            | Self::RxFilters(bitset) => bitset.emit_nested(out)?,
             Self::PhcIndex(value) => append_u32(out, *value),
         }
         Ok(())
@@ -54,7 +55,7 @@ impl Nla for EthtoolTsInfoAttr {
 impl<'a> Parseable<NlaBuffer<'a>> for EthtoolTsInfoAttr {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             ETHTOOL_A_TSINFO_HEADER => {
                 let mut nlas = Vec::new();
                 let error_msg = "failed to parse link_mode header attributes";

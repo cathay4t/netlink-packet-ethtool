@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 
 use netlink_packet_core::{
-    append_u32, parse_u32, parse_u8, DecodeError, DefaultNla, Emitable,
-    EncodeError, ErrorContext, Nla, NlaBuffer, NlasIterator, Parseable,
-    NLA_F_NESTED,
+    append_u32, parse_u32, parse_u8, DecodeError, DefaultNla, EmitWriter,
+    Emitable, EncodeError, ErrorContext, Nla, NlaBuffer, NlasIterator,
+    Parseable, NLA_F_NESTED,
 };
 
 use crate::{bitset::EthtoolBitset, EthtoolAttr, EthtoolHeader};
@@ -95,9 +95,9 @@ impl Nla for EthtoolLinkModeAttr {
         }
     }
 
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            Self::Header(ref nlas) => nlas.as_slice().emit(out)?,
+            Self::Header(ref nlas) => nlas.emit_nested(out)?,
             Self::Other(ref attr) => attr.emit_value(out)?,
             Self::Autoneg(value) => out.push(*value as u8),
             Self::Duplex(value) => out.push(u8::from(*value)),
@@ -105,7 +105,9 @@ impl Nla for EthtoolLinkModeAttr {
             | Self::ControllerSubordinateState(value)
             | Self::RateMatching(value) => out.push(*value),
             Self::Speed(value) | Self::Lanes(value) => append_u32(out, *value),
-            Self::Ours(bitset) | Self::Peer(bitset) => bitset.emit(out)?,
+            Self::Ours(bitset) | Self::Peer(bitset) => {
+                bitset.emit_nested(out)?
+            }
         }
         Ok(())
     }
@@ -114,7 +116,7 @@ impl Nla for EthtoolLinkModeAttr {
 impl<'a> Parseable<NlaBuffer<'a>> for EthtoolLinkModeAttr {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             ETHTOOL_A_LINKMODES_HEADER => {
                 let mut nlas = Vec::new();
                 let error_msg = "failed to parse link_mode header attributes";

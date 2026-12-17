@@ -2,8 +2,8 @@
 
 use netlink_packet_core::{
     append_u32, append_u64, parse_u32, parse_u64, parse_u8, DecodeError,
-    DefaultNla, Emitable, EncodeError, ErrorContext, Nla, NlaBuffer,
-    NlasIterator, Parseable, NLA_F_NESTED,
+    DefaultNla, EmitWriter, Emitable, EncodeError, ErrorContext, Nla,
+    NlaBuffer, NlasIterator, Parseable, NLA_F_NESTED,
 };
 
 use crate::{EthtoolAttr, EthtoolHeader};
@@ -40,7 +40,7 @@ impl Nla for EthtoolPauseStatAttr {
         }
     }
 
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Rx(value)
             | Self::Tx(value)
@@ -54,7 +54,7 @@ impl Nla for EthtoolPauseStatAttr {
 impl<'a> Parseable<NlaBuffer<'a>> for EthtoolPauseStatAttr {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             ETHTOOL_A_PAUSE_STAT_TX_FRAMES => Self::Tx(
                 parse_u64(payload)
                     .context("invalid ETHTOOL_A_PAUSE_STAT_TX_FRAMES value")?,
@@ -100,13 +100,13 @@ impl Nla for EthtoolPauseAttr {
         }
     }
 
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            Self::Header(ref nlas) => nlas.as_slice().emit(out)?,
+            Self::Header(ref nlas) => nlas.emit_nested(out)?,
             Self::AutoNeg(value) | Self::Rx(value) | Self::Tx(value) => {
                 out.push(*value as u8)
             }
-            Self::Stats(ref nlas) => nlas.as_slice().emit(out)?,
+            Self::Stats(ref nlas) => nlas.emit_nested(out)?,
             Self::StatsSrc(value) => append_u32(out, *value),
             Self::Other(ref attr) => attr.emit_value(out)?,
         }
@@ -117,7 +117,7 @@ impl Nla for EthtoolPauseAttr {
 impl<'a> Parseable<NlaBuffer<'a>> for EthtoolPauseAttr {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             ETHTOOL_A_PAUSE_HEADER => {
                 let mut nlas = Vec::new();
                 let error_msg = "failed to parse pause header attributes";

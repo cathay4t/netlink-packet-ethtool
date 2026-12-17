@@ -2,8 +2,8 @@
 
 use log::warn;
 use netlink_packet_core::{
-    append_u32, parse_string, parse_u32, DecodeError, Emitable, EncodeError,
-    ErrorContext, Nla, NlasIterator, NLA_F_NESTED,
+    append_u32, parse_string, parse_u32, DecodeError, EmitWriter, Emitable,
+    EncodeError, ErrorContext, Nla, NlasIterator, NLA_F_NESTED,
 };
 
 const ETHTOOL_A_BITSET_NOMASK: u16 = 1;
@@ -57,7 +57,7 @@ impl EthtoolBitset {
         let mut mask = None;
         let error_msg = "failed to parse bitset attributes";
         for nla in NlasIterator::new(payload).context(error_msg)? {
-            match nla.kind() {
+            match nla.kind_bare() {
                 ETHTOOL_A_BITSET_NOMASK => nomask = true,
                 ETHTOOL_A_BITSET_SIZE => {
                     size = parse_u32(nla.value())
@@ -111,7 +111,7 @@ fn parse_bits(raw: &[u8]) -> Result<Vec<EthtoolBit>, DecodeError> {
     let error_msg = "Failed to parse ETHTOOL_A_BITSET_BITS attributes";
     let mut bits = Vec::new();
     for bit_nla in NlasIterator::new(raw).context(error_msg)? {
-        match bit_nla.kind() {
+        match bit_nla.kind_bare() {
             ETHTOOL_A_BITSET_BITS_BIT => {
                 bits.push(parse_bit(bit_nla.value())?);
             }
@@ -132,7 +132,7 @@ fn parse_bit(raw: &[u8]) -> Result<EthtoolBit, DecodeError> {
     let mut index_found = false;
     for nla in NlasIterator::new(raw).context(error_msg)? {
         let payload = nla.value();
-        match nla.kind() {
+        match nla.kind_bare() {
             ETHTOOL_A_BITSET_BIT_INDEX => {
                 bit.index = parse_u32(payload)
                     .context("Invalid ETHTOOL_A_BITSET_BIT_INDEX value")?;
@@ -180,7 +180,7 @@ impl Nla for BitsetFlag {
         self.0
     }
 
-    fn emit_value(&self, _out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, _out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         Ok(())
     }
 }
@@ -192,7 +192,7 @@ impl Nla for BitsetU32 {
         self.0
     }
 
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         append_u32(out, self.1);
         Ok(())
     }
@@ -205,7 +205,7 @@ impl Nla for BitsetStr<'_> {
         self.0
     }
 
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         out.extend_from_slice(self.1.as_bytes());
         out.push(0);
         Ok(())
@@ -219,7 +219,7 @@ impl Nla for BitsetWords<'_> {
         self.0
     }
 
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         for word in self.1 {
             append_u32(out, *word);
         }
@@ -234,13 +234,13 @@ impl Nla for BitsetBitNla<'_> {
         ETHTOOL_A_BITSET_BITS_BIT | NLA_F_NESTED
     }
 
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
-        BitsetU32(ETHTOOL_A_BITSET_BIT_INDEX, self.0.index).emit(out)?;
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
+        BitsetU32(ETHTOOL_A_BITSET_BIT_INDEX, self.0.index).emit_nested(out)?;
         if let Some(name) = self.0.name.as_deref() {
-            BitsetStr(ETHTOOL_A_BITSET_BIT_NAME, name).emit(out)?;
+            BitsetStr(ETHTOOL_A_BITSET_BIT_NAME, name).emit_nested(out)?;
         }
         if self.1 && self.0.value {
-            BitsetFlag(ETHTOOL_A_BITSET_BIT_VALUE).emit(out)?;
+            BitsetFlag(ETHTOOL_A_BITSET_BIT_VALUE).emit_nested(out)?;
         }
         Ok(())
     }
@@ -253,28 +253,29 @@ impl Nla for BitsetBitsNla<'_> {
         ETHTOOL_A_BITSET_BITS | NLA_F_NESTED
     }
 
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         for bit in self.0 {
-            BitsetBitNla(bit, self.1).emit(out)?;
+            BitsetBitNla(bit, self.1).emit_nested(out)?;
         }
         Ok(())
     }
 }
 
 impl Emitable for EthtoolBitset {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         if self.nomask {
-            BitsetFlag(ETHTOOL_A_BITSET_NOMASK).emit(out)?;
+            BitsetFlag(ETHTOOL_A_BITSET_NOMASK).emit_nested(out)?;
         }
-        BitsetU32(ETHTOOL_A_BITSET_SIZE, self.size).emit(out)?;
+        BitsetU32(ETHTOOL_A_BITSET_SIZE, self.size).emit_nested(out)?;
         match &self.value {
             EthtoolBitsetValue::Bits(bits) => {
-                BitsetBitsNla(bits, !self.nomask).emit(out)?;
+                BitsetBitsNla(bits, !self.nomask).emit_nested(out)?;
             }
             EthtoolBitsetValue::Compact { value, mask } => {
-                BitsetWords(ETHTOOL_A_BITSET_VALUE, value).emit(out)?;
+                BitsetWords(ETHTOOL_A_BITSET_VALUE, value).emit_nested(out)?;
                 if !self.nomask {
-                    BitsetWords(ETHTOOL_A_BITSET_MASK, mask).emit(out)?;
+                    BitsetWords(ETHTOOL_A_BITSET_MASK, mask)
+                        .emit_nested(out)?;
                 }
             }
         }

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 
 use netlink_packet_core::{
-    append_u32, parse_string, parse_u32, DecodeError, DefaultNla, EncodeError,
-    EncodeErrorKind, ErrorContext, Nla, NlaBuffer, Parseable,
+    append_u32, parse_string, parse_u32, DecodeError, DefaultNla, EmitWriter,
+    EncodeError, EncodeErrorKind, ErrorContext, Nla, NlaBuffer, Parseable,
 };
 
 pub(crate) const ALTIFNAMSIZ: usize = 128;
@@ -29,7 +29,7 @@ impl Nla for EthtoolHeader {
         }
     }
 
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::DevIndex(value) | Self::Flags(value) => {
                 append_u32(out, *value);
@@ -46,7 +46,7 @@ impl Nla for EthtoolHeader {
 impl<'a> Parseable<NlaBuffer<'a>> for EthtoolHeader {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             ETHTOOL_A_HEADER_DEV_INDEX => Self::DevIndex(
                 parse_u32(payload)
                     .context("invalid ETHTOOL_A_HEADER_DEV_INDEX value")?,
@@ -67,7 +67,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for EthtoolHeader {
 }
 
 fn append_zero_ended_string(
-    out: &mut Vec<u8>,
+    out: &mut EmitWriter<'_>,
     src: &str,
     max_size: usize,
 ) -> Result<(), EncodeError> {

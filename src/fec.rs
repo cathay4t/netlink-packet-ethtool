@@ -2,8 +2,8 @@
 
 use netlink_packet_core::{
     append_u32, append_u64, parse_u32, parse_u8, DecodeError, DefaultNla,
-    Emitable, EncodeError, ErrorContext, Nla, NlaBuffer, NlasIterator,
-    Parseable, NLA_F_NESTED,
+    EmitWriter, Emitable, EncodeError, ErrorContext, Nla, NlaBuffer,
+    NlasIterator, Parseable, NLA_F_NESTED,
 };
 
 use crate::{bitset::EthtoolBitset, EthtoolAttr, EthtoolHeader};
@@ -48,14 +48,14 @@ impl Nla for EthtoolFecAttr {
         }
     }
 
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            Self::Header(ref nlas) => nlas.as_slice().emit(out)?,
+            Self::Header(ref nlas) => nlas.emit_nested(out)?,
             Self::Other(ref attr) => attr.emit_value(out)?,
-            Self::Modes(bitset) => bitset.emit(out)?,
+            Self::Modes(bitset) => bitset.emit_nested(out)?,
             Self::Auto(value) => out.push(*value as u8),
             Self::Active(value) => append_u32(out, u32::from(value.clone())),
-            Self::Stats(ref nlas) => nlas.as_slice().emit(out)?,
+            Self::Stats(ref nlas) => nlas.emit_nested(out)?,
         }
         Ok(())
     }
@@ -64,7 +64,7 @@ impl Nla for EthtoolFecAttr {
 impl<'a> Parseable<NlaBuffer<'a>> for EthtoolFecAttr {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             ETHTOOL_A_FEC_HEADER => {
                 let mut nlas = Vec::new();
                 let error_msg = "failed to parse link_mode header attributes";
@@ -200,7 +200,7 @@ impl Nla for EthtoolFecStat {
         }
     }
 
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Corrected(values)
             | Self::Uncorrected(values)
@@ -236,7 +236,7 @@ fn parse_u64_values(payload: &[u8]) -> Result<Vec<u64>, DecodeError> {
 impl<'a> Parseable<NlaBuffer<'a>> for EthtoolFecStat {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             ETHTOOL_A_FEC_STAT_CORRECTED => {
                 Self::Corrected(parse_u64_values(payload).context(format!(
                     "Invalid ETHTOOL_A_FEC_STAT_CORRECTED {payload:?}"

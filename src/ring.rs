@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 
 use netlink_packet_core::{
-    append_u32, parse_u32, parse_u8, DecodeError, DefaultNla, Emitable,
-    EncodeError, ErrorContext, Nla, NlaBuffer, NlasIterator, Parseable,
-    NLA_F_NESTED,
+    append_u32, parse_u32, parse_u8, DecodeError, DefaultNla, EmitWriter,
+    Emitable, EncodeError, ErrorContext, Nla, NlaBuffer, NlasIterator,
+    Parseable, NLA_F_NESTED,
 };
 
 use crate::{EthtoolAttr, EthtoolHeader};
@@ -61,9 +61,9 @@ impl Nla for EthtoolRingAttr {
         }
     }
 
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            Self::Header(ref nlas) => nlas.as_slice().emit(out)?,
+            Self::Header(ref nlas) => nlas.emit_nested(out)?,
             Self::RxMax(d)
             | Self::RxMiniMax(d)
             | Self::RxJumboMax(d)
@@ -85,7 +85,7 @@ impl Nla for EthtoolRingAttr {
 impl<'a> Parseable<NlaBuffer<'a>> for EthtoolRingAttr {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             ETHTOOL_A_RINGS_HEADER => {
                 let mut nlas = Vec::new();
                 let error_msg = "failed to parse ring header attributes";

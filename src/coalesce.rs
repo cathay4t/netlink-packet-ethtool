@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 
 use netlink_packet_core::{
-    append_u32, parse_u32, parse_u8, DecodeError, DefaultNla, Emitable,
-    EncodeError, ErrorContext, Nla, NlaBuffer, NlasIterator, Parseable,
-    NLA_F_NESTED,
+    append_u32, parse_u32, parse_u8, DecodeError, DefaultNla, EmitWriter,
+    Emitable, EncodeError, ErrorContext, Nla, NlaBuffer, NlasIterator,
+    Parseable, NLA_F_NESTED,
 };
 
 use crate::{EthtoolAttr, EthtoolHeader};
@@ -66,7 +66,7 @@ impl Nla for EthtoolCoalesceIrqModerationAttr {
         }
     }
 
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Usec(d) | Self::Pkts(d) | Self::Comps(d) => {
                 append_u32(out, *d)
@@ -80,7 +80,7 @@ impl Nla for EthtoolCoalesceIrqModerationAttr {
 impl<'a> Parseable<NlaBuffer<'a>> for EthtoolCoalesceIrqModerationAttr {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             ETHTOOL_A_IRQ_MODERATION_USEC => Self::Usec(
                 parse_u32(payload)
                     .context("Invalid ETHTOOL_A_IRQ_MODERATION_USEC value")?,
@@ -117,9 +117,9 @@ impl Nla for EthtoolCoalesceProfileAttr {
         }
     }
 
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            Self::IrqModeration(ref nlas) => nlas.as_slice().emit(out)?,
+            Self::IrqModeration(ref nlas) => nlas.emit_nested(out)?,
             Self::Other(ref attr) => attr.emit_value(out)?,
         }
         Ok(())
@@ -129,7 +129,7 @@ impl Nla for EthtoolCoalesceProfileAttr {
 impl<'a> Parseable<NlaBuffer<'a>> for EthtoolCoalesceProfileAttr {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             ETHTOOL_A_PROFILE_IRQ_MODERATION => {
                 let mut nlas = Vec::new();
                 let error_msg = "failed to parse irq moderation attributes";
@@ -239,9 +239,9 @@ impl Nla for EthtoolCoalesceAttr {
         }
     }
 
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            Self::Header(ref nlas) => nlas.as_slice().emit(out)?,
+            Self::Header(ref nlas) => nlas.emit_nested(out)?,
             Self::Other(ref attr) => attr.emit_value(out)?,
             Self::RxUsecs(d)
             | Self::RxMaxFrames(d)
@@ -273,7 +273,7 @@ impl Nla for EthtoolCoalesceAttr {
             | Self::UseCqeModeTx(d)
             | Self::UseCqeModeRx(d) => out.push((*d).into()),
             Self::RxProfile(ref nlas) | Self::TxProfile(ref nlas) => {
-                nlas.as_slice().emit(out)?
+                nlas.emit_nested(out)?
             }
         }
         Ok(())
@@ -283,7 +283,7 @@ impl Nla for EthtoolCoalesceAttr {
 impl<'a> Parseable<NlaBuffer<'a>> for EthtoolCoalesceAttr {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             ETHTOOL_A_COALESCE_HEADER => {
                 let mut nlas = Vec::new();
                 let error_msg = "failed to parse coalesce header attributes";

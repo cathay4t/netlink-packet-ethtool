@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 
 use netlink_packet_core::{
-    DecodeError, DefaultNla, Emitable, EncodeError, ErrorContext, Nla,
-    NlaBuffer, NlasIterator, Parseable, NLA_F_NESTED,
+    DecodeError, DefaultNla, EmitWriter, Emitable, EncodeError, ErrorContext,
+    Nla, NlaBuffer, NlasIterator, Parseable, NLA_F_NESTED,
 };
 
 use crate::{bitset::EthtoolBitset, EthtoolAttr, EthtoolHeader};
@@ -36,13 +36,13 @@ impl Nla for EthtoolFeatureAttr {
         }
     }
 
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            Self::Header(ref nlas) => nlas.as_slice().emit(out)?,
+            Self::Header(ref nlas) => nlas.emit_nested(out)?,
             Self::Hw(bitset)
             | Self::Wanted(bitset)
             | Self::Active(bitset)
-            | Self::NoChange(bitset) => bitset.emit(out)?,
+            | Self::NoChange(bitset) => bitset.emit_nested(out)?,
             Self::Other(ref attr) => attr.emit_value(out)?,
         }
         Ok(())
@@ -52,7 +52,7 @@ impl Nla for EthtoolFeatureAttr {
 impl<'a> Parseable<NlaBuffer<'a>> for EthtoolFeatureAttr {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             ETHTOOL_A_FEATURES_HEADER => {
                 let mut nlas = Vec::new();
                 let error_msg = "failed to parse feature header attributes";
