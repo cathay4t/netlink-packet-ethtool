@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: MIT
 
 use netlink_packet_core::{
-    append_u32, DecodeError, DefaultNla, EmitWriter, Emitable, EncodeError,
-    ErrorContext, Nla, NlaBuffer, NlasIterator, Parseable, NLA_F_NESTED,
+    append_u32, parse_u32, parse_u8, DecodeError, DefaultNla, EmitWriter,
+    Emitable, EncodeError, ErrorContext, Nla, NlaBuffer, NlasIterator,
+    Parseable, NLA_F_NESTED,
 };
 
 use crate::{EthtoolAttr, EthtoolHeader};
@@ -69,6 +70,27 @@ impl<'a> Parseable<NlaBuffer<'a>> for EthtoolModuleEEPROMAttr {
                 }
                 Self::Header(nlas)
             }
+            ETHTOOL_A_MODULE_EEPROM_OFFSET => Self::Offset(
+                parse_u32(payload)
+                    .context("Invalid ETHTOOL_A_MODULE_EEPROM_OFFSET value")?,
+            ),
+            ETHTOOL_A_MODULE_EEPROM_LENGTH => Self::Length(
+                parse_u32(payload)
+                    .context("Invalid ETHTOOL_A_MODULE_EEPROM_LENGTH value")?,
+            ),
+            ETHTOOL_A_MODULE_EEPROM_PAGE => Self::Page(
+                parse_u8(payload)
+                    .context("Invalid ETHTOOL_A_MODULE_EEPROM_PAGE value")?,
+            ),
+            ETHTOOL_A_MODULE_EEPROM_BANK => Self::Bank(
+                parse_u8(payload)
+                    .context("Invalid ETHTOOL_A_MODULE_EEPROM_BANK value")?,
+            ),
+            ETHTOOL_A_MODULE_EEPROM_I2C_ADDRESS => {
+                Self::I2CAddress(parse_u8(payload).context(
+                    "Invalid ETHTOOL_A_MODULE_EEPROM_I2C_ADDRESS value",
+                )?)
+            }
             ETHTOOL_A_MODULE_EEPROM_DATA => Self::Data(Vec::from(payload)),
             kind => Self::Other(DefaultNla::parse(buf).context(format!(
                 "invalid ethtool module eeprom NLA kind {kind}"
@@ -87,4 +109,26 @@ pub(crate) fn parse_module_eeprom_nlas(
         nlas.push(EthtoolAttr::ModuleEEPROM(parsed));
     }
     Ok(nlas)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn request_attributes_round_trip() {
+        for attr in [
+            EthtoolModuleEEPROMAttr::Offset(128),
+            EthtoolModuleEEPROMAttr::Length(64),
+            EthtoolModuleEEPROMAttr::Page(3),
+            EthtoolModuleEEPROMAttr::Bank(1),
+            EthtoolModuleEEPROMAttr::I2CAddress(0x50),
+        ] {
+            let mut buffer = Vec::new();
+            attr.emit(&mut buffer).unwrap();
+            let nla = NlaBuffer::new(&buffer).unwrap();
+
+            assert_eq!(EthtoolModuleEEPROMAttr::parse(&nla).unwrap(), attr);
+        }
+    }
 }
