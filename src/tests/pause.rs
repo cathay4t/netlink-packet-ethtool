@@ -78,8 +78,8 @@ fn test_parsing_pause_stats_netdevsim() {
                 EthtoolAttr::Pause(EthtoolPauseAttr::Tx(true)),
                 EthtoolAttr::Pause(EthtoolPauseAttr::StatsSrc(0)),
                 EthtoolAttr::Pause(EthtoolPauseAttr::Stats(vec![
-                    EthtoolPauseStatAttr::Tx(2),
-                    EthtoolPauseStatAttr::Rx(1),
+                    EthtoolPauseStatAttr::TxFrames(2),
+                    EthtoolPauseStatAttr::RxFrames(1),
                 ])),
             ],
         }

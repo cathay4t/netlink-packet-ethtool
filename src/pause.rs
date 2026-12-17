@@ -22,8 +22,8 @@ const ETHTOOL_A_PAUSE_STAT_TX_PAUSE_STORM_EVENTS: u16 = 4;
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
 pub enum EthtoolPauseStatAttr {
-    Rx(u64),
-    Tx(u64),
+    RxFrames(u64),
+    TxFrames(u64),
     TxPauseStormEvents(u64),
     Other(DefaultNla),
 }
@@ -31,8 +31,8 @@ pub enum EthtoolPauseStatAttr {
 impl Nla for EthtoolPauseStatAttr {
     fn kind(&self) -> u16 {
         match self {
-            Self::Rx(_) => ETHTOOL_A_PAUSE_STAT_RX_FRAMES,
-            Self::Tx(_) => ETHTOOL_A_PAUSE_STAT_TX_FRAMES,
+            Self::RxFrames(_) => ETHTOOL_A_PAUSE_STAT_RX_FRAMES,
+            Self::TxFrames(_) => ETHTOOL_A_PAUSE_STAT_TX_FRAMES,
             Self::TxPauseStormEvents(_) => {
                 ETHTOOL_A_PAUSE_STAT_TX_PAUSE_STORM_EVENTS
             }
@@ -42,8 +42,8 @@ impl Nla for EthtoolPauseStatAttr {
 
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            Self::Rx(value)
-            | Self::Tx(value)
+            Self::RxFrames(value)
+            | Self::TxFrames(value)
             | Self::TxPauseStormEvents(value) => append_u64(out, *value),
             Self::Other(ref attr) => attr.emit_value(out)?,
         }
@@ -55,11 +55,11 @@ impl<'a> Parseable<NlaBuffer<'a>> for EthtoolPauseStatAttr {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
-            ETHTOOL_A_PAUSE_STAT_TX_FRAMES => Self::Tx(
+            ETHTOOL_A_PAUSE_STAT_TX_FRAMES => Self::TxFrames(
                 parse_u64(payload)
                     .context("invalid ETHTOOL_A_PAUSE_STAT_TX_FRAMES value")?,
             ),
-            ETHTOOL_A_PAUSE_STAT_RX_FRAMES => Self::Rx(
+            ETHTOOL_A_PAUSE_STAT_RX_FRAMES => Self::RxFrames(
                 parse_u64(payload)
                     .context("invalid ETHTOOL_A_PAUSE_STAT_RX_FRAMES value")?,
             ),
