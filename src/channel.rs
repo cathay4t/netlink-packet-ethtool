@@ -86,15 +86,15 @@ impl<'a> Parseable<NlaBuffer<'a>> for EthtoolChannelAttr {
             ),
             ETHTOOL_A_CHANNELS_TX_MAX => Self::TxMax(
                 parse_u32(payload)
-                    .context("Invalid ETHTOOL_A_CHANNELS_RX_MAX value")?,
+                    .context("Invalid ETHTOOL_A_CHANNELS_TX_MAX value")?,
             ),
             ETHTOOL_A_CHANNELS_OTHER_MAX => Self::OtherMax(
                 parse_u32(payload)
-                    .context("Invalid ETHTOOL_A_CHANNELS_RX_MAX value")?,
+                    .context("Invalid ETHTOOL_A_CHANNELS_OTHER_MAX value")?,
             ),
             ETHTOOL_A_CHANNELS_COMBINED_MAX => Self::CombinedMax(
                 parse_u32(payload)
-                    .context("Invalid ETHTOOL_A_CHANNELS_RX_MAX value")?,
+                    .context("Invalid ETHTOOL_A_CHANNELS_COMBINED_MAX value")?,
             ),
             ETHTOOL_A_CHANNELS_RX_COUNT => Self::RxCount(
                 parse_u32(payload)
@@ -102,16 +102,17 @@ impl<'a> Parseable<NlaBuffer<'a>> for EthtoolChannelAttr {
             ),
             ETHTOOL_A_CHANNELS_TX_COUNT => Self::TxCount(
                 parse_u32(payload)
-                    .context("Invalid ETHTOOL_A_CHANNELS_RX_COUNT value")?,
+                    .context("Invalid ETHTOOL_A_CHANNELS_TX_COUNT value")?,
             ),
             ETHTOOL_A_CHANNELS_OTHER_COUNT => Self::OtherCount(
                 parse_u32(payload)
-                    .context("Invalid ETHTOOL_A_CHANNELS_RX_COUNT value")?,
+                    .context("Invalid ETHTOOL_A_CHANNELS_OTHER_COUNT value")?,
             ),
-            ETHTOOL_A_CHANNELS_COMBINED_COUNT => Self::CombinedCount(
-                parse_u32(payload)
-                    .context("Invalid ETHTOOL_A_CHANNELS_RX_COUNT value")?,
-            ),
+            ETHTOOL_A_CHANNELS_COMBINED_COUNT => {
+                Self::CombinedCount(parse_u32(payload).context(
+                    "Invalid ETHTOOL_A_CHANNELS_COMBINED_COUNT value",
+                )?)
+            }
             kind => {
                 Self::Other(DefaultNla::parse(buf).context(format!(
                     "invalid ethtool channel NLA kind {kind}"
