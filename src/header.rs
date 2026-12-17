@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+use bitflags::bitflags;
 use netlink_packet_core::{
     append_u32, parse_string, parse_u32, DecodeError, DefaultNla, EmitWriter,
     EncodeError, EncodeErrorKind, ErrorContext, Nla, NlaBuffer, Parseable,
@@ -10,12 +11,33 @@ const ETHTOOL_A_HEADER_DEV_INDEX: u16 = 1;
 const ETHTOOL_A_HEADER_DEV_NAME: u16 = 2;
 const ETHTOOL_A_HEADER_FLAGS: u16 = 3;
 
+const ETHTOOL_FLAG_COMPACT_BITSETS: u32 = 1 << 0;
+const ETHTOOL_FLAG_OMIT_REPLY: u32 = 1 << 1;
+const ETHTOOL_FLAG_STATS: u32 = 1 << 2;
+
+bitflags! {
+    /// Flags of the ethtool request header (`ETHTOOL_A_HEADER_FLAGS`).
+    ///
+    /// Unknown bits are retained when parsing.
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    #[non_exhaustive]
+    pub struct EthtoolHeaderFlags: u32 {
+        /// Use compact format bitsets in the reply.
+        const CompactBitsets = ETHTOOL_FLAG_COMPACT_BITSETS;
+        /// Omit the optional reply of `SET` and `ACT` requests.
+        const OmitReply = ETHTOOL_FLAG_OMIT_REPLY;
+        /// Include optional device statistics in the reply.
+        const Stats = ETHTOOL_FLAG_STATS;
+        const _ = !0;
+    }
+}
+
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
 pub enum EthtoolHeaderAttr {
     DevIndex(u32),
     DevName(String),
-    Flags(u32),
+    Flags(EthtoolHeaderFlags),
     Other(DefaultNla),
 }
 
@@ -31,9 +53,8 @@ impl Nla for EthtoolHeaderAttr {
 
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            Self::DevIndex(value) | Self::Flags(value) => {
-                append_u32(out, *value);
-            }
+            Self::DevIndex(value) => append_u32(out, *value),
+            Self::Flags(flags) => append_u32(out, flags.bits()),
             Self::DevName(s) => {
                 append_zero_ended_string(out, s, ALTIFNAMSIZ)?;
             }
@@ -51,10 +72,12 @@ impl<'a> Parseable<NlaBuffer<'a>> for EthtoolHeaderAttr {
                 parse_u32(payload)
                     .context("invalid ETHTOOL_A_HEADER_DEV_INDEX value")?,
             ),
-            ETHTOOL_A_HEADER_FLAGS => Self::Flags(
-                parse_u32(payload)
-                    .context("invalid ETHTOOL_A_HEADER_FLAGS value")?,
-            ),
+            ETHTOOL_A_HEADER_FLAGS => {
+                Self::Flags(EthtoolHeaderFlags::from_bits_retain(
+                    parse_u32(payload)
+                        .context("invalid ETHTOOL_A_HEADER_FLAGS value")?,
+                ))
+            }
             ETHTOOL_A_HEADER_DEV_NAME => Self::DevName(
                 parse_string(payload)
                     .context("invalid ETHTOOL_A_HEADER_DEV_NAME value")?,
@@ -110,5 +133,19 @@ mod tests {
 
         assert!(header.emit(&mut out).is_err());
         assert!(out.is_empty());
+    }
+
+    #[test]
+    fn flags_round_trip_with_unknown_bits() {
+        let header = EthtoolHeaderAttr::Flags(
+            EthtoolHeaderFlags::CompactBitsets
+                | EthtoolHeaderFlags::Stats
+                | EthtoolHeaderFlags::from_bits_retain(1 << 31),
+        );
+        let mut out = Vec::new();
+        header.emit(&mut out).unwrap();
+        let nla = NlaBuffer::new(&out).unwrap();
+
+        assert_eq!(EthtoolHeaderAttr::parse(&nla).unwrap(), header);
     }
 }
