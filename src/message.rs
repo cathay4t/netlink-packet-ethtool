@@ -8,7 +8,7 @@ use netlink_packet_generic::{GenlFamily, GenlHeader};
 use crate::{
     channel::{parse_channel_attrs, EthtoolChannelAttr},
     coalesce::{parse_coalesce_attrs, EthtoolCoalesceAttr},
-    eeprom::{parse_module_eeprom_attrs, EthtoolModuleEEPROMAttr},
+    eeprom::{parse_module_eeprom_attrs, EthtoolModuleEepromAttr},
     feature::{parse_feature_attrs, EthtoolFeatureAttr},
     fec::{parse_fec_attrs, EthtoolFecAttr},
     link_mode::{parse_link_mode_attrs, EthtoolLinkModeAttr},
@@ -62,8 +62,8 @@ pub enum EthtoolCmd {
     ChannelGet,
     ChannelGetReply,
     ChannelSet,
-    ModuleEEPROMGet,
-    ModuleEEPROMGetReply,
+    ModuleEepromGet,
+    ModuleEepromGetReply,
 }
 
 impl From<EthtoolCmd> for u8 {
@@ -87,8 +87,8 @@ impl From<EthtoolCmd> for u8 {
             EthtoolCmd::ChannelGet => ETHTOOL_MSG_CHANNELS_GET,
             EthtoolCmd::ChannelGetReply => ETHTOOL_MSG_CHANNELS_GET_REPLY,
             EthtoolCmd::ChannelSet => ETHTOOL_MSG_CHANNELS_SET,
-            EthtoolCmd::ModuleEEPROMGet => ETHTOOL_MSG_MODULE_EEPROM_GET,
-            EthtoolCmd::ModuleEEPROMGetReply => {
+            EthtoolCmd::ModuleEepromGet => ETHTOOL_MSG_MODULE_EEPROM_GET,
+            EthtoolCmd::ModuleEepromGetReply => {
                 ETHTOOL_MSG_MODULE_EEPROM_GET_REPLY
             }
         }
@@ -106,7 +106,7 @@ pub enum EthtoolAttr {
     TsInfo(EthtoolTsInfoAttr),
     Fec(EthtoolFecAttr),
     Channel(EthtoolChannelAttr),
-    ModuleEEPROM(EthtoolModuleEEPROMAttr),
+    ModuleEeprom(EthtoolModuleEepromAttr),
 }
 
 impl Nla for EthtoolAttr {
@@ -120,7 +120,7 @@ impl Nla for EthtoolAttr {
             Self::TsInfo(attr) => attr.kind(),
             Self::Fec(attr) => attr.kind(),
             Self::Channel(attr) => attr.kind(),
-            Self::ModuleEEPROM(attr) => attr.kind(),
+            Self::ModuleEeprom(attr) => attr.kind(),
         }
     }
 
@@ -134,7 +134,7 @@ impl Nla for EthtoolAttr {
             Self::TsInfo(attr) => attr.emit_value(out),
             Self::Fec(attr) => attr.emit_value(out),
             Self::Channel(attr) => attr.emit_value(out),
-            Self::ModuleEEPROM(attr) => attr.emit_value(out),
+            Self::ModuleEeprom(attr) => attr.emit_value(out),
         }
     }
 }
@@ -207,8 +207,8 @@ impl EthtoolAttr {
                 EthtoolChannelAttr::Header(header) => header,
                 _ => return false,
             },
-            Self::ModuleEEPROM(attr) => match attr {
-                EthtoolModuleEEPROMAttr::Header(header) => header,
+            Self::ModuleEeprom(attr) => match attr {
+                EthtoolModuleEepromAttr::Header(header) => header,
                 _ => return false,
             },
         };
@@ -266,7 +266,7 @@ impl ParseableParametrized<[u8], GenlHeader> for EthtoolMessage {
                 attrs: parse_channel_attrs(buffer)?,
             },
             ETHTOOL_MSG_MODULE_EEPROM_GET_REPLY => Self {
-                cmd: EthtoolCmd::ModuleEEPROMGetReply,
+                cmd: EthtoolCmd::ModuleEepromGetReply,
                 attrs: parse_module_eeprom_attrs(buffer)?,
             },
             cmd => {

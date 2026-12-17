@@ -36,7 +36,7 @@ pub use self::{
         EthtoolCoalesceAttr, EthtoolCoalesceIrqModerationAttr,
         EthtoolCoalesceProfileAttr,
     },
-    eeprom::EthtoolModuleEEPROMAttr,
+    eeprom::EthtoolModuleEepromAttr,
     feature::EthtoolFeatureAttr,
     fec::{EthtoolFecAttr, EthtoolFecMode, EthtoolFecStatAttr},
     header::EthtoolHeaderAttr,
