@@ -47,6 +47,6 @@ pub use self::{
     },
     message::{EthtoolAttr, EthtoolCmd, EthtoolMessage},
     pause::{EthtoolPauseAttr, EthtoolPauseStatAttr},
-    ring::EthtoolRingAttr,
+    ring::{EthtoolRingAttr, EthtoolTcpDataSplit},
     tsinfo::EthtoolTsInfoAttr,
 };

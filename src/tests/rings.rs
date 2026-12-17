@@ -13,7 +13,8 @@ use netlink_packet_core::DefaultNla;
 
 use super::parse_and_round_trip;
 use crate::{
-    EthtoolAttr, EthtoolCmd, EthtoolHeaderAttr, EthtoolMessage, EthtoolRingAttr,
+    EthtoolAttr, EthtoolCmd, EthtoolHeaderAttr, EthtoolMessage,
+    EthtoolRingAttr, EthtoolTcpDataSplit,
 };
 
 #[test]
@@ -52,7 +53,9 @@ fn test_parsing_rings_netdevsim() {
                 EthtoolAttr::Ring(EthtoolRingAttr::RxJumbo(16)),
                 EthtoolAttr::Ring(EthtoolRingAttr::TxMax(4096)),
                 EthtoolAttr::Ring(EthtoolRingAttr::Tx(512)),
-                EthtoolAttr::Ring(EthtoolRingAttr::TcpDataSplit(2)),
+                EthtoolAttr::Ring(EthtoolRingAttr::TcpDataSplit(
+                    EthtoolTcpDataSplit::Enabled
+                )),
                 EthtoolAttr::Ring(EthtoolRingAttr::TxPush(false)),
                 // ETHTOOL_A_RINGS_RX_PUSH (14)
                 EthtoolAttr::Ring(EthtoolRingAttr::Other(DefaultNla::new(

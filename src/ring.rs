@@ -22,6 +22,43 @@ const ETHTOOL_A_RINGS_TCP_DATA_SPLIT: u16 = 11;
 const ETHTOOL_A_RINGS_CQE_SIZE: u16 = 12;
 const ETHTOOL_A_RINGS_TX_PUSH: u16 = 13;
 
+const ETHTOOL_TCP_DATA_SPLIT_UNKNOWN: u8 = 0;
+const ETHTOOL_TCP_DATA_SPLIT_DISABLED: u8 = 1;
+const ETHTOOL_TCP_DATA_SPLIT_ENABLED: u8 = 2;
+
+/// TCP header/data split setting, `enum ethtool_tcp_data_split` in the
+/// kernel UAPI.
+#[derive(Debug, PartialEq, Eq, Clone, Copy)]
+#[non_exhaustive]
+pub enum EthtoolTcpDataSplit {
+    Unknown,
+    Disabled,
+    Enabled,
+    Other(u8),
+}
+
+impl From<u8> for EthtoolTcpDataSplit {
+    fn from(d: u8) -> Self {
+        match d {
+            ETHTOOL_TCP_DATA_SPLIT_UNKNOWN => Self::Unknown,
+            ETHTOOL_TCP_DATA_SPLIT_DISABLED => Self::Disabled,
+            ETHTOOL_TCP_DATA_SPLIT_ENABLED => Self::Enabled,
+            _ => Self::Other(d),
+        }
+    }
+}
+
+impl From<EthtoolTcpDataSplit> for u8 {
+    fn from(v: EthtoolTcpDataSplit) -> u8 {
+        match v {
+            EthtoolTcpDataSplit::Unknown => ETHTOOL_TCP_DATA_SPLIT_UNKNOWN,
+            EthtoolTcpDataSplit::Disabled => ETHTOOL_TCP_DATA_SPLIT_DISABLED,
+            EthtoolTcpDataSplit::Enabled => ETHTOOL_TCP_DATA_SPLIT_ENABLED,
+            EthtoolTcpDataSplit::Other(d) => d,
+        }
+    }
+}
+
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
 pub enum EthtoolRingAttr {
@@ -35,7 +72,7 @@ pub enum EthtoolRingAttr {
     RxJumbo(u32),
     Tx(u32),
     RxBufLen(u32),
-    TcpDataSplit(u8),
+    TcpDataSplit(EthtoolTcpDataSplit),
     CqeSize(u32),
     TxPush(bool),
     Other(DefaultNla),
@@ -74,7 +111,7 @@ impl Nla for EthtoolRingAttr {
             | Self::RxBufLen(d)
             | Self::CqeSize(d)
             | Self::Tx(d) => append_u32(out, *d),
-            Self::TcpDataSplit(d) => out.push(*d),
+            Self::TcpDataSplit(d) => out.push(u8::from(*d)),
             Self::TxPush(d) => out.push(*d as u8),
             Self::Other(ref attr) => attr.emit_value(out)?,
         }
@@ -135,7 +172,8 @@ impl<'a> Parseable<NlaBuffer<'a>> for EthtoolRingAttr {
             ),
             ETHTOOL_A_RINGS_TCP_DATA_SPLIT => Self::TcpDataSplit(
                 parse_u8(payload)
-                    .context("Invalid ETHTOOL_A_RINGS_TCP_DATA_SPLIT value")?,
+                    .context("Invalid ETHTOOL_A_RINGS_TCP_DATA_SPLIT value")?
+                    .into(),
             ),
             ETHTOOL_A_RINGS_CQE_SIZE => Self::CqeSize(
                 parse_u32(payload)
