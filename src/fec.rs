@@ -6,7 +6,7 @@ use netlink_packet_core::{
     NlasIterator, Parseable, NLA_F_NESTED,
 };
 
-use crate::{bitset::EthtoolBitset, EthtoolAttr, EthtoolHeader};
+use crate::{bitset::EthtoolBitset, EthtoolAttr, EthtoolHeaderAttr};
 
 const ETHTOOL_A_FEC_HEADER: u16 = 1;
 const ETHTOOL_A_FEC_MODES: u16 = 2;
@@ -23,7 +23,7 @@ const ETHTOOL_LINK_MODE_FEC_LLRS_BIT: u32 = 74;
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
 pub enum EthtoolFecAttr {
-    Header(Vec<EthtoolHeader>),
+    Header(Vec<EthtoolHeaderAttr>),
     /// Configured modes
     Modes(EthtoolBitset),
     /// FEC mode auto selection
@@ -70,7 +70,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for EthtoolFecAttr {
                 let error_msg = "failed to parse fec header attributes";
                 for nla in NlasIterator::new(payload).context(error_msg)? {
                     let parsed =
-                        EthtoolHeader::parse(&nla).context(error_msg)?;
+                        EthtoolHeaderAttr::parse(&nla).context(error_msg)?;
                     attrs.push(parsed);
                 }
                 Self::Header(attrs)

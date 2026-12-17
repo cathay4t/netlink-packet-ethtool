@@ -14,8 +14,8 @@ use netlink_packet_generic::GenlHeader;
 
 use super::parse_and_round_trip;
 use crate::{
-    EthtoolAttr, EthtoolCmd, EthtoolHeader, EthtoolMessage, EthtoolPauseAttr,
-    EthtoolPauseStatAttr,
+    EthtoolAttr, EthtoolCmd, EthtoolHeaderAttr, EthtoolMessage,
+    EthtoolPauseAttr, EthtoolPauseStatAttr,
 };
 
 #[test]
@@ -37,8 +37,8 @@ fn test_parsing_pause_netdevsim() {
             cmd: EthtoolCmd::PauseGetReply,
             attrs: vec![
                 EthtoolAttr::Pause(EthtoolPauseAttr::Header(vec![
-                    EthtoolHeader::DevIndex(163),
-                    EthtoolHeader::DevName("sim0".to_string()),
+                    EthtoolHeaderAttr::DevIndex(163),
+                    EthtoolHeaderAttr::DevName("sim0".to_string()),
                 ])),
                 EthtoolAttr::Pause(EthtoolPauseAttr::AutoNeg(false)),
                 EthtoolAttr::Pause(EthtoolPauseAttr::Rx(true)),
@@ -70,8 +70,8 @@ fn test_parsing_pause_stats_netdevsim() {
             cmd: EthtoolCmd::PauseGetReply,
             attrs: vec![
                 EthtoolAttr::Pause(EthtoolPauseAttr::Header(vec![
-                    EthtoolHeader::DevIndex(163),
-                    EthtoolHeader::DevName("sim0".to_string()),
+                    EthtoolHeaderAttr::DevIndex(163),
+                    EthtoolHeaderAttr::DevName("sim0".to_string()),
                 ])),
                 EthtoolAttr::Pause(EthtoolPauseAttr::AutoNeg(false)),
                 EthtoolAttr::Pause(EthtoolPauseAttr::Rx(true)),
@@ -101,7 +101,7 @@ fn test_emitting_pause_set_netdevsim() {
         EthtoolCmd::PauseSet,
         vec![
             EthtoolAttr::Pause(EthtoolPauseAttr::Header(vec![
-                EthtoolHeader::DevName("sim0".to_string()),
+                EthtoolHeaderAttr::DevName("sim0".to_string()),
             ])),
             EthtoolAttr::Pause(EthtoolPauseAttr::AutoNeg(false)),
             EthtoolAttr::Pause(EthtoolPauseAttr::Rx(true)),

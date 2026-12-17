@@ -6,7 +6,7 @@ use netlink_packet_core::{
     Parseable, NLA_F_NESTED,
 };
 
-use crate::{bitset::EthtoolBitset, EthtoolAttr, EthtoolHeader};
+use crate::{bitset::EthtoolBitset, EthtoolAttr, EthtoolHeaderAttr};
 
 const ETHTOOL_A_LINKMODES_HEADER: u16 = 1;
 const ETHTOOL_A_LINKMODES_AUTONEG: u16 = 2;
@@ -57,7 +57,7 @@ impl From<EthtoolLinkModeDuplex> for u8 {
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
 pub enum EthtoolLinkModeAttr {
-    Header(Vec<EthtoolHeader>),
+    Header(Vec<EthtoolHeaderAttr>),
     Autoneg(bool),
     Ours(EthtoolBitset),
     Peer(EthtoolBitset),
@@ -122,7 +122,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for EthtoolLinkModeAttr {
                 let error_msg = "failed to parse link_mode header attributes";
                 for nla in NlasIterator::new(payload).context(error_msg)? {
                     let parsed =
-                        EthtoolHeader::parse(&nla).context(error_msg)?;
+                        EthtoolHeaderAttr::parse(&nla).context(error_msg)?;
                     attrs.push(parsed);
                 }
                 Self::Header(attrs)

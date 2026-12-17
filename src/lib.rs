@@ -6,7 +6,7 @@
 //! The top-level [`EthtoolMessage`] type combines an [`EthtoolCmd`] with its
 //! [`EthtoolAttr`] attributes. Each ethtool subsystem has its own attribute
 //! type, such as [`EthtoolPauseAttr`] or [`EthtoolFeatureAttr`], and the
-//! [`EthtoolHeader`] attributes identify the target network interface.
+//! [`EthtoolHeaderAttr`] attributes identify the target network interface.
 //! Unknown attributes are preserved as raw attributes.
 //!
 //! To communicate with the kernel, use the
@@ -39,7 +39,7 @@ pub use self::{
     eeprom::EthtoolModuleEEPROMAttr,
     feature::EthtoolFeatureAttr,
     fec::{EthtoolFecAttr, EthtoolFecMode, EthtoolFecStat},
-    header::EthtoolHeader,
+    header::EthtoolHeaderAttr,
     link_mode::{EthtoolLinkModeAttr, EthtoolLinkModeDuplex},
     message::{EthtoolAttr, EthtoolCmd, EthtoolMessage},
     pause::{EthtoolPauseAttr, EthtoolPauseStatAttr},

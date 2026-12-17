@@ -6,7 +6,7 @@ use netlink_packet_core::{
     Parseable, NLA_F_NESTED,
 };
 
-use crate::{EthtoolAttr, EthtoolHeader};
+use crate::{EthtoolAttr, EthtoolHeaderAttr};
 
 const ETHTOOL_A_COALESCE_HEADER: u16 = 1;
 const ETHTOOL_A_COALESCE_RX_USECS: u16 = 2;
@@ -163,7 +163,7 @@ fn parse_profile_attrs(
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
 pub enum EthtoolCoalesceAttr {
-    Header(Vec<EthtoolHeader>),
+    Header(Vec<EthtoolHeaderAttr>),
     RxUsecs(u32),
     RxMaxFrames(u32),
     RxUsecsIrq(u32),
@@ -289,7 +289,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for EthtoolCoalesceAttr {
                 let error_msg = "failed to parse coalesce header attributes";
                 for nla in NlasIterator::new(payload).context(error_msg)? {
                     let parsed =
-                        EthtoolHeader::parse(&nla).context(error_msg)?;
+                        EthtoolHeaderAttr::parse(&nla).context(error_msg)?;
                     attrs.push(parsed);
                 }
                 Self::Header(attrs)

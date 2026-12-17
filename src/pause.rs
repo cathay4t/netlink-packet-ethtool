@@ -6,7 +6,7 @@ use netlink_packet_core::{
     NlaBuffer, NlasIterator, Parseable, NLA_F_NESTED,
 };
 
-use crate::{EthtoolAttr, EthtoolHeader};
+use crate::{EthtoolAttr, EthtoolHeaderAttr};
 
 const ETHTOOL_A_PAUSE_HEADER: u16 = 1;
 const ETHTOOL_A_PAUSE_AUTONEG: u16 = 2;
@@ -78,7 +78,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for EthtoolPauseStatAttr {
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
 pub enum EthtoolPauseAttr {
-    Header(Vec<EthtoolHeader>),
+    Header(Vec<EthtoolHeaderAttr>),
     AutoNeg(bool),
     Rx(bool),
     Tx(bool),
@@ -123,7 +123,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for EthtoolPauseAttr {
                 let error_msg = "failed to parse pause header attributes";
                 for nla in NlasIterator::new(payload).context(error_msg)? {
                     let parsed =
-                        EthtoolHeader::parse(&nla).context(error_msg)?;
+                        EthtoolHeaderAttr::parse(&nla).context(error_msg)?;
                     attrs.push(parsed);
                 }
                 Self::Header(attrs)

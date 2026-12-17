@@ -11,8 +11,9 @@
 
 use super::parse_and_round_trip;
 use crate::{
-    EthtoolAttr, EthtoolBitset, EthtoolBitsetValue, EthtoolCmd, EthtoolHeader,
-    EthtoolLinkModeAttr, EthtoolLinkModeDuplex, EthtoolMessage,
+    EthtoolAttr, EthtoolBitset, EthtoolBitsetValue, EthtoolCmd,
+    EthtoolHeaderAttr, EthtoolLinkModeAttr, EthtoolLinkModeDuplex,
+    EthtoolMessage,
 };
 
 #[test]
@@ -36,8 +37,8 @@ fn test_parsing_link_modes_virtio() {
             cmd: EthtoolCmd::LinkModeGetReply,
             attrs: vec![
                 EthtoolAttr::LinkMode(EthtoolLinkModeAttr::Header(vec![
-                    EthtoolHeader::DevIndex(2),
-                    EthtoolHeader::DevName("enp2s0".to_string()),
+                    EthtoolHeaderAttr::DevIndex(2),
+                    EthtoolHeaderAttr::DevName("enp2s0".to_string()),
                 ])),
                 EthtoolAttr::LinkMode(EthtoolLinkModeAttr::Autoneg(false)),
                 EthtoolAttr::LinkMode(EthtoolLinkModeAttr::Ours(
@@ -78,8 +79,8 @@ fn test_parsing_link_modes_veth() {
             cmd: EthtoolCmd::LinkModeGetReply,
             attrs: vec![
                 EthtoolAttr::LinkMode(EthtoolLinkModeAttr::Header(vec![
-                    EthtoolHeader::DevIndex(256),
-                    EthtoolHeader::DevName("veth0".to_string()),
+                    EthtoolHeaderAttr::DevIndex(256),
+                    EthtoolHeaderAttr::DevName("veth0".to_string()),
                 ])),
                 EthtoolAttr::LinkMode(EthtoolLinkModeAttr::Autoneg(false)),
                 EthtoolAttr::LinkMode(EthtoolLinkModeAttr::Ours(

@@ -12,7 +12,7 @@
 use super::parse_and_round_trip;
 use crate::{
     EthtoolAttr, EthtoolBit, EthtoolBitset, EthtoolBitsetValue, EthtoolCmd,
-    EthtoolFeatureAttr, EthtoolHeader,
+    EthtoolFeatureAttr, EthtoolHeaderAttr,
 };
 
 #[test]
@@ -41,8 +41,8 @@ fn test_parsing_features_compact_bitsets() {
     assert_eq!(
         msg.attrs[0],
         EthtoolAttr::Feature(EthtoolFeatureAttr::Header(vec![
-            EthtoolHeader::DevIndex(163),
-            EthtoolHeader::DevName("sim0".to_string()),
+            EthtoolHeaderAttr::DevIndex(163),
+            EthtoolHeaderAttr::DevName("sim0".to_string()),
         ]))
     );
     assert_eq!(
@@ -382,8 +382,8 @@ fn test_parsing_features_string_bitsets() {
     assert_eq!(
         msg.attrs[0],
         EthtoolAttr::Feature(EthtoolFeatureAttr::Header(vec![
-            EthtoolHeader::DevIndex(2),
-            EthtoolHeader::DevName("enp2s0".to_string()),
+            EthtoolHeaderAttr::DevIndex(2),
+            EthtoolHeaderAttr::DevName("enp2s0".to_string()),
         ]))
     );
 

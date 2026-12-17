@@ -13,7 +13,7 @@ use netlink_packet_core::DefaultNla;
 
 use super::parse_and_round_trip;
 use crate::{
-    EthtoolAttr, EthtoolCmd, EthtoolHeader, EthtoolMessage, EthtoolRingAttr,
+    EthtoolAttr, EthtoolCmd, EthtoolHeaderAttr, EthtoolMessage, EthtoolRingAttr,
 };
 
 #[test]
@@ -41,8 +41,8 @@ fn test_parsing_rings_netdevsim() {
             cmd: EthtoolCmd::RingGetReply,
             attrs: vec![
                 EthtoolAttr::Ring(EthtoolRingAttr::Header(vec![
-                    EthtoolHeader::DevIndex(163),
-                    EthtoolHeader::DevName("sim0".to_string()),
+                    EthtoolHeaderAttr::DevIndex(163),
+                    EthtoolHeaderAttr::DevName("sim0".to_string()),
                 ])),
                 EthtoolAttr::Ring(EthtoolRingAttr::RxMax(4096)),
                 EthtoolAttr::Ring(EthtoolRingAttr::Rx(512)),
@@ -95,8 +95,8 @@ fn test_parsing_rings_virtio() {
             cmd: EthtoolCmd::RingGetReply,
             attrs: vec![
                 EthtoolAttr::Ring(EthtoolRingAttr::Header(vec![
-                    EthtoolHeader::DevIndex(2),
-                    EthtoolHeader::DevName("enp2s0".to_string()),
+                    EthtoolHeaderAttr::DevIndex(2),
+                    EthtoolHeaderAttr::DevName("enp2s0".to_string()),
                 ])),
                 EthtoolAttr::Ring(EthtoolRingAttr::RxMax(256)),
                 EthtoolAttr::Ring(EthtoolRingAttr::Rx(256)),

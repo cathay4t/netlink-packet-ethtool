@@ -5,7 +5,8 @@ use netlink_packet_generic::GenlHeader;
 
 use super::parse_and_round_trip;
 use crate::{
-    EthtoolAttr, EthtoolChannelAttr, EthtoolCmd, EthtoolHeader, EthtoolMessage,
+    EthtoolAttr, EthtoolChannelAttr, EthtoolCmd, EthtoolHeaderAttr,
+    EthtoolMessage,
 };
 
 #[test]
@@ -21,8 +22,8 @@ fn test_channels_get_reply() {
         cmd: EthtoolCmd::ChannelGetReply,
         attrs: vec![
             EthtoolAttr::Channel(EthtoolChannelAttr::Header(vec![
-                EthtoolHeader::DevIndex(2),
-                EthtoolHeader::DevName("eth0".to_string()),
+                EthtoolHeaderAttr::DevIndex(2),
+                EthtoolHeaderAttr::DevName("eth0".to_string()),
             ])),
             EthtoolAttr::Channel(EthtoolChannelAttr::CombinedMax(4)),
             EthtoolAttr::Channel(EthtoolChannelAttr::CombinedCount(2)),
@@ -53,7 +54,7 @@ fn test_channels_set_rx() {
         cmd: EthtoolCmd::ChannelSet,
         attrs: vec![
             EthtoolAttr::Channel(EthtoolChannelAttr::Header(vec![
-                EthtoolHeader::DevName("eth0".to_string()),
+                EthtoolHeaderAttr::DevName("eth0".to_string()),
             ])),
             EthtoolAttr::Channel(EthtoolChannelAttr::RxCount(2)),
         ],
@@ -76,7 +77,7 @@ fn test_channels_set_tx() {
         cmd: EthtoolCmd::ChannelSet,
         attrs: vec![
             EthtoolAttr::Channel(EthtoolChannelAttr::Header(vec![
-                EthtoolHeader::DevName("eth0".to_string()),
+                EthtoolHeaderAttr::DevName("eth0".to_string()),
             ])),
             EthtoolAttr::Channel(EthtoolChannelAttr::TxCount(2)),
         ],
@@ -99,7 +100,7 @@ fn test_channels_set_other() {
         cmd: EthtoolCmd::ChannelSet,
         attrs: vec![
             EthtoolAttr::Channel(EthtoolChannelAttr::Header(vec![
-                EthtoolHeader::DevName("eth0".to_string()),
+                EthtoolHeaderAttr::DevName("eth0".to_string()),
             ])),
             EthtoolAttr::Channel(EthtoolChannelAttr::OtherCount(2)),
         ],
@@ -122,7 +123,7 @@ fn test_channels_set_combined() {
         cmd: EthtoolCmd::ChannelSet,
         attrs: vec![
             EthtoolAttr::Channel(EthtoolChannelAttr::Header(vec![
-                EthtoolHeader::DevName("eth0".to_string()),
+                EthtoolHeaderAttr::DevName("eth0".to_string()),
             ])),
             EthtoolAttr::Channel(EthtoolChannelAttr::CombinedCount(2)),
         ],
@@ -151,8 +152,8 @@ fn test_parsing_channels_netdevsim() {
             cmd: EthtoolCmd::ChannelGetReply,
             attrs: vec![
                 EthtoolAttr::Channel(EthtoolChannelAttr::Header(vec![
-                    EthtoolHeader::DevIndex(163),
-                    EthtoolHeader::DevName("sim0".to_string()),
+                    EthtoolHeaderAttr::DevIndex(163),
+                    EthtoolHeaderAttr::DevName("sim0".to_string()),
                 ])),
                 EthtoolAttr::Channel(EthtoolChannelAttr::CombinedMax(1)),
                 EthtoolAttr::Channel(EthtoolChannelAttr::CombinedCount(1)),
@@ -180,8 +181,8 @@ fn test_parsing_channels_veth() {
             cmd: EthtoolCmd::ChannelGetReply,
             attrs: vec![
                 EthtoolAttr::Channel(EthtoolChannelAttr::Header(vec![
-                    EthtoolHeader::DevIndex(256),
-                    EthtoolHeader::DevName("veth0".to_string()),
+                    EthtoolHeaderAttr::DevIndex(256),
+                    EthtoolHeaderAttr::DevName("veth0".to_string()),
                 ])),
                 EthtoolAttr::Channel(EthtoolChannelAttr::RxMax(16)),
                 EthtoolAttr::Channel(EthtoolChannelAttr::RxCount(1)),

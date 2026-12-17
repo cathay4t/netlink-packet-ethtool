@@ -6,7 +6,7 @@ use netlink_packet_core::{
     Parseable, NLA_F_NESTED,
 };
 
-use crate::{EthtoolAttr, EthtoolHeader};
+use crate::{EthtoolAttr, EthtoolHeaderAttr};
 
 const ETHTOOL_A_MODULE_EEPROM_HEADER: u16 = 1;
 const ETHTOOL_A_MODULE_EEPROM_OFFSET: u16 = 2;
@@ -19,7 +19,7 @@ const ETHTOOL_A_MODULE_EEPROM_DATA: u16 = 7;
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
 pub enum EthtoolModuleEEPROMAttr {
-    Header(Vec<EthtoolHeader>),
+    Header(Vec<EthtoolHeaderAttr>),
     Offset(u32),
     Length(u32),
     Page(u8),
@@ -65,7 +65,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for EthtoolModuleEEPROMAttr {
                     "failed to parse module eeprom header attributes";
                 for nla in NlasIterator::new(payload).context(error_msg)? {
                     let parsed =
-                        EthtoolHeader::parse(&nla).context(error_msg)?;
+                        EthtoolHeaderAttr::parse(&nla).context(error_msg)?;
                     attrs.push(parsed);
                 }
                 Self::Header(attrs)

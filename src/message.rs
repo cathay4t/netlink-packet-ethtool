@@ -15,7 +15,7 @@ use crate::{
     pause::{parse_pause_attrs, EthtoolPauseAttr},
     ring::{parse_ring_attrs, EthtoolRingAttr},
     tsinfo::{parse_tsinfo_attrs, EthtoolTsInfoAttr},
-    EthtoolHeader,
+    EthtoolHeaderAttr,
 };
 
 const ETHTOOL_MSG_PAUSE_GET: u8 = 21;
@@ -215,7 +215,7 @@ impl EthtoolAttr {
         header.iter().any(|header| {
             matches!(
                 header,
-                EthtoolHeader::DevIndex(_) | EthtoolHeader::DevName(_)
+                EthtoolHeaderAttr::DevIndex(_) | EthtoolHeaderAttr::DevName(_)
             )
         })
     }

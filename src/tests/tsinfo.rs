@@ -14,7 +14,7 @@ use netlink_packet_core::{DefaultNla, NLA_F_NESTED};
 use super::parse_and_round_trip;
 use crate::{
     EthtoolAttr, EthtoolBit, EthtoolBitset, EthtoolBitsetValue, EthtoolCmd,
-    EthtoolHeader, EthtoolTsInfoAttr,
+    EthtoolHeaderAttr, EthtoolTsInfoAttr,
 };
 
 #[test]
@@ -44,8 +44,8 @@ fn test_parsing_tsinfo_virtio() {
     assert_eq!(
         msg.attrs[0],
         EthtoolAttr::TsInfo(EthtoolTsInfoAttr::Header(vec![
-            EthtoolHeader::DevIndex(2),
-            EthtoolHeader::DevName("enp2s0".to_string()),
+            EthtoolHeaderAttr::DevIndex(2),
+            EthtoolHeaderAttr::DevName("enp2s0".to_string()),
         ]))
     );
     assert_eq!(
@@ -101,8 +101,8 @@ fn test_parsing_tsinfo_netdevsim() {
     assert_eq!(
         msg.attrs[0],
         EthtoolAttr::TsInfo(EthtoolTsInfoAttr::Header(vec![
-            EthtoolHeader::DevIndex(163),
-            EthtoolHeader::DevName("sim0".to_string()),
+            EthtoolHeaderAttr::DevIndex(163),
+            EthtoolHeaderAttr::DevName("sim0".to_string()),
         ]))
     );
     assert_eq!(

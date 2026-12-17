@@ -6,7 +6,7 @@ use netlink_packet_core::{
     NLA_F_NESTED,
 };
 
-use crate::{bitset::EthtoolBitset, EthtoolAttr, EthtoolHeader};
+use crate::{bitset::EthtoolBitset, EthtoolAttr, EthtoolHeaderAttr};
 
 const ETHTOOL_A_TSINFO_HEADER: u16 = 1;
 const ETHTOOL_A_TSINFO_TIMESTAMPING: u16 = 2;
@@ -17,7 +17,7 @@ const ETHTOOL_A_TSINFO_PHC_INDEX: u16 = 5;
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
 pub enum EthtoolTsInfoAttr {
-    Header(Vec<EthtoolHeader>),
+    Header(Vec<EthtoolHeaderAttr>),
     Timestamping(EthtoolBitset),
     TxTypes(EthtoolBitset),
     RxFilters(EthtoolBitset),
@@ -61,7 +61,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for EthtoolTsInfoAttr {
                 let error_msg = "failed to parse tsinfo header attributes";
                 for nla in NlasIterator::new(payload).context(error_msg)? {
                     let parsed =
-                        EthtoolHeader::parse(&nla).context(error_msg)?;
+                        EthtoolHeaderAttr::parse(&nla).context(error_msg)?;
                     attrs.push(parsed);
                 }
                 Self::Header(attrs)

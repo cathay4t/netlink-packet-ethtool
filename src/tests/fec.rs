@@ -14,7 +14,7 @@ use netlink_packet_core::{Nla, NLA_F_NESTED};
 use super::parse_and_round_trip;
 use crate::{
     EthtoolAttr, EthtoolBit, EthtoolBitset, EthtoolBitsetValue, EthtoolCmd,
-    EthtoolFecAttr, EthtoolFecMode, EthtoolFecStat, EthtoolHeader,
+    EthtoolFecAttr, EthtoolFecMode, EthtoolFecStat, EthtoolHeaderAttr,
     EthtoolMessage,
 };
 
@@ -39,8 +39,8 @@ fn test_parsing_fec_netdevsim() {
             cmd: EthtoolCmd::FecGetReply,
             attrs: vec![
                 EthtoolAttr::Fec(EthtoolFecAttr::Header(vec![
-                    EthtoolHeader::DevIndex(163),
-                    EthtoolHeader::DevName("sim0".to_string()),
+                    EthtoolHeaderAttr::DevIndex(163),
+                    EthtoolHeaderAttr::DevName("sim0".to_string()),
                 ])),
                 EthtoolAttr::Fec(EthtoolFecAttr::Modes(EthtoolBitset {
                     nomask: true,
@@ -80,8 +80,8 @@ fn test_parsing_fec_baser() {
             cmd: EthtoolCmd::FecGetReply,
             attrs: vec![
                 EthtoolAttr::Fec(EthtoolFecAttr::Header(vec![
-                    EthtoolHeader::DevIndex(164),
-                    EthtoolHeader::DevName("sim1".to_string()),
+                    EthtoolHeaderAttr::DevIndex(164),
+                    EthtoolHeaderAttr::DevName("sim1".to_string()),
                 ])),
                 EthtoolAttr::Fec(EthtoolFecAttr::Modes(EthtoolBitset {
                     nomask: true,
@@ -135,8 +135,8 @@ fn test_parsing_fec_stats_netdevsim() {
     assert_eq!(
         msg.attrs[0],
         EthtoolAttr::Fec(EthtoolFecAttr::Header(vec![
-            EthtoolHeader::DevIndex(163),
-            EthtoolHeader::DevName("sim0".to_string()),
+            EthtoolHeaderAttr::DevIndex(163),
+            EthtoolHeaderAttr::DevName("sim0".to_string()),
         ]))
     );
     assert_eq!(msg.attrs[2], EthtoolAttr::Fec(EthtoolFecAttr::Auto(false)));

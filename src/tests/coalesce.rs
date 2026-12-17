@@ -11,7 +11,8 @@
 
 use super::parse_and_round_trip;
 use crate::{
-    EthtoolAttr, EthtoolCmd, EthtoolCoalesceAttr, EthtoolHeader, EthtoolMessage,
+    EthtoolAttr, EthtoolCmd, EthtoolCoalesceAttr, EthtoolHeaderAttr,
+    EthtoolMessage,
 };
 
 #[test]
@@ -50,8 +51,8 @@ fn test_parsing_coalesce_netdevsim() {
             cmd: EthtoolCmd::CoalesceGetReply,
             attrs: vec![
                 EthtoolAttr::Coalesce(EthtoolCoalesceAttr::Header(vec![
-                    EthtoolHeader::DevIndex(163),
-                    EthtoolHeader::DevName("sim0".to_string()),
+                    EthtoolHeaderAttr::DevIndex(163),
+                    EthtoolHeaderAttr::DevName("sim0".to_string()),
                 ])),
                 EthtoolAttr::Coalesce(EthtoolCoalesceAttr::RxUsecs(10)),
                 EthtoolAttr::Coalesce(EthtoolCoalesceAttr::RxMaxFrames(5)),
@@ -111,8 +112,8 @@ fn test_parsing_coalesce_virtio() {
             cmd: EthtoolCmd::CoalesceGetReply,
             attrs: vec![
                 EthtoolAttr::Coalesce(EthtoolCoalesceAttr::Header(vec![
-                    EthtoolHeader::DevIndex(2),
-                    EthtoolHeader::DevName("enp2s0".to_string()),
+                    EthtoolHeaderAttr::DevIndex(2),
+                    EthtoolHeaderAttr::DevName("enp2s0".to_string()),
                 ])),
                 EthtoolAttr::Coalesce(EthtoolCoalesceAttr::RxUsecs(0)),
                 EthtoolAttr::Coalesce(EthtoolCoalesceAttr::RxMaxFrames(1)),

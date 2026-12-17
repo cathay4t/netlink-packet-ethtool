@@ -12,14 +12,14 @@ const ETHTOOL_A_HEADER_FLAGS: u16 = 3;
 
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
-pub enum EthtoolHeader {
+pub enum EthtoolHeaderAttr {
     DevIndex(u32),
     DevName(String),
     Flags(u32),
     Other(DefaultNla),
 }
 
-impl Nla for EthtoolHeader {
+impl Nla for EthtoolHeaderAttr {
     fn kind(&self) -> u16 {
         match self {
             Self::DevIndex(_) => ETHTOOL_A_HEADER_DEV_INDEX,
@@ -43,7 +43,7 @@ impl Nla for EthtoolHeader {
     }
 }
 
-impl<'a> Parseable<NlaBuffer<'a>> for EthtoolHeader {
+impl<'a> Parseable<NlaBuffer<'a>> for EthtoolHeaderAttr {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
@@ -96,7 +96,7 @@ mod tests {
 
     #[test]
     fn dev_name_rejects_nul_byte() {
-        let header = EthtoolHeader::DevName("eth0\0eth1".to_string());
+        let header = EthtoolHeaderAttr::DevName("eth0\0eth1".to_string());
         let mut out = Vec::new();
 
         assert!(header.emit(&mut out).is_err());
@@ -105,7 +105,7 @@ mod tests {
 
     #[test]
     fn dev_name_rejects_name_that_does_not_fit() {
-        let header = EthtoolHeader::DevName("a".repeat(ALTIFNAMSIZ));
+        let header = EthtoolHeaderAttr::DevName("a".repeat(ALTIFNAMSIZ));
         let mut out = Vec::new();
 
         assert!(header.emit(&mut out).is_err());

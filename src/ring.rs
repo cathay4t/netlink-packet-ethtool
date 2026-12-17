@@ -6,7 +6,7 @@ use netlink_packet_core::{
     Parseable, NLA_F_NESTED,
 };
 
-use crate::{EthtoolAttr, EthtoolHeader};
+use crate::{EthtoolAttr, EthtoolHeaderAttr};
 
 const ETHTOOL_A_RINGS_HEADER: u16 = 1;
 const ETHTOOL_A_RINGS_RX_MAX: u16 = 2;
@@ -25,7 +25,7 @@ const ETHTOOL_A_RINGS_TX_PUSH: u16 = 13;
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
 pub enum EthtoolRingAttr {
-    Header(Vec<EthtoolHeader>),
+    Header(Vec<EthtoolHeaderAttr>),
     RxMax(u32),
     RxMiniMax(u32),
     RxJumboMax(u32),
@@ -91,7 +91,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for EthtoolRingAttr {
                 let error_msg = "failed to parse ring header attributes";
                 for nla in NlasIterator::new(payload).context(error_msg)? {
                     let parsed =
-                        EthtoolHeader::parse(&nla).context(error_msg)?;
+                        EthtoolHeaderAttr::parse(&nla).context(error_msg)?;
                     attrs.push(parsed);
                 }
                 Self::Header(attrs)

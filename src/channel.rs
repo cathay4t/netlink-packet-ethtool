@@ -6,7 +6,7 @@ use netlink_packet_core::{
     NLA_F_NESTED,
 };
 
-use crate::{EthtoolAttr, EthtoolHeader};
+use crate::{EthtoolAttr, EthtoolHeaderAttr};
 
 const ETHTOOL_A_CHANNELS_HEADER: u16 = 1;
 const ETHTOOL_A_CHANNELS_RX_MAX: u16 = 2;
@@ -21,7 +21,7 @@ const ETHTOOL_A_CHANNELS_COMBINED_COUNT: u16 = 9;
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
 pub enum EthtoolChannelAttr {
-    Header(Vec<EthtoolHeader>),
+    Header(Vec<EthtoolHeaderAttr>),
     RxMax(u32),
     TxMax(u32),
     OtherMax(u32),
@@ -75,7 +75,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for EthtoolChannelAttr {
                 let error_msg = "failed to parse channel header attributes";
                 for nla in NlasIterator::new(payload).context(error_msg)? {
                     let parsed =
-                        EthtoolHeader::parse(&nla).context(error_msg)?;
+                        EthtoolHeaderAttr::parse(&nla).context(error_msg)?;
                     attrs.push(parsed);
                 }
                 Self::Header(attrs)

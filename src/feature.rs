@@ -5,7 +5,7 @@ use netlink_packet_core::{
     Nla, NlaBuffer, NlasIterator, Parseable, NLA_F_NESTED,
 };
 
-use crate::{bitset::EthtoolBitset, EthtoolAttr, EthtoolHeader};
+use crate::{bitset::EthtoolBitset, EthtoolAttr, EthtoolHeaderAttr};
 
 const ETHTOOL_A_FEATURES_HEADER: u16 = 1;
 const ETHTOOL_A_FEATURES_HW: u16 = 2; // User changable features
@@ -16,7 +16,7 @@ const ETHTOOL_A_FEATURES_NOCHANGE: u16 = 5;
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
 pub enum EthtoolFeatureAttr {
-    Header(Vec<EthtoolHeader>),
+    Header(Vec<EthtoolHeaderAttr>),
     Hw(EthtoolBitset),
     Wanted(EthtoolBitset),
     Active(EthtoolBitset),
@@ -58,7 +58,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for EthtoolFeatureAttr {
                 let error_msg = "failed to parse feature header attributes";
                 for nla in NlasIterator::new(payload).context(error_msg)? {
                     let parsed =
-                        EthtoolHeader::parse(&nla).context(error_msg)?;
+                        EthtoolHeaderAttr::parse(&nla).context(error_msg)?;
                     attrs.push(parsed);
                 }
                 Self::Header(attrs)
