@@ -1,0 +1,19 @@
+[package]
+name = "netlink-packet-ethtool"
+version = "1.0.0-rc1"
+authors = ["Gris Ge <cnfourt@gmail.com>"]
+edition = "2021"
+rust-version = "1.77"
+homepage = "https://github.com/rust-netlink/netlink-packet-ethtool"
+repository = "https://github.com/rust-netlink/netlink-packet-ethtool"
+keywords = ["netlink", "linux", "ethtool"]
+categories = ["network-programming", "os"]
+license = "MIT"
+readme = "README.md"
+description = "ethtool generic netlink packet types"
+exclude = ["AGENTS.md", "Cargo.lock"]
+
+[dependencies]
+log = "0.4.20"
+netlink-packet-core = { version = "=1.0.0-rc2" }
+netlink-packet-generic = { version = "=1.0.0-rc2" }
