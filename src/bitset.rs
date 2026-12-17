@@ -19,6 +19,7 @@ const ETHTOOL_A_BITSET_BIT_NAME: u16 = 2;
 const ETHTOOL_A_BITSET_BIT_VALUE: u16 = 3;
 
 #[derive(Debug, PartialEq, Eq, Clone, Default)]
+#[non_exhaustive]
 pub struct EthtoolBit {
     pub index: u32,
     /// The optional bit name. `None` means the kernel omitted
@@ -26,6 +27,13 @@ pub struct EthtoolBit {
     /// name.
     pub name: Option<String>,
     pub value: bool,
+}
+
+impl EthtoolBit {
+    /// Create a bit with the given index, optional name and value.
+    pub fn new(index: u32, name: Option<String>, value: bool) -> Self {
+        Self { index, name, value }
+    }
 }
 
 #[derive(Debug, PartialEq, Eq, Clone)]
@@ -39,6 +47,7 @@ pub enum EthtoolBitsetValue {
 }
 
 #[derive(Debug, PartialEq, Eq, Clone)]
+#[non_exhaustive]
 pub struct EthtoolBitset {
     /// Whether `ETHTOOL_A_BITSET_NOMASK` flag was present, which means
     /// this bitset has no mask.
@@ -49,6 +58,15 @@ pub struct EthtoolBitset {
 }
 
 impl EthtoolBitset {
+    /// Create a bitset with the given `nomask` flag, size in bits and value.
+    pub fn new(nomask: bool, size: u32, value: EthtoolBitsetValue) -> Self {
+        Self {
+            nomask,
+            size,
+            value,
+        }
+    }
+
     pub(crate) fn parse(payload: &[u8]) -> Result<Self, DecodeError> {
         let mut nomask = false;
         let mut size = 0u32;
