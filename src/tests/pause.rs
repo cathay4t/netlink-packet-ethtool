@@ -14,8 +14,8 @@ use netlink_packet_generic::GenlHeader;
 
 use super::parse_and_round_trip;
 use crate::{
-    EthtoolAttr, EthtoolCmd, EthtoolHeaderAttr, EthtoolMessage,
-    EthtoolPauseAttr, EthtoolPauseStatAttr,
+    EthtoolAttr, EthtoolCmd, EthtoolHeaderAttr, EthtoolMacStatsSrc,
+    EthtoolMessage, EthtoolPauseAttr, EthtoolPauseStatAttr,
 };
 
 #[test]
@@ -76,7 +76,9 @@ fn test_parsing_pause_stats_netdevsim() {
                 EthtoolAttr::Pause(EthtoolPauseAttr::Autoneg(false)),
                 EthtoolAttr::Pause(EthtoolPauseAttr::Rx(true)),
                 EthtoolAttr::Pause(EthtoolPauseAttr::Tx(true)),
-                EthtoolAttr::Pause(EthtoolPauseAttr::StatsSrc(0)),
+                EthtoolAttr::Pause(EthtoolPauseAttr::StatsSrc(
+                    EthtoolMacStatsSrc::Aggregate
+                )),
                 EthtoolAttr::Pause(EthtoolPauseAttr::Stats(vec![
                     EthtoolPauseStatAttr::TxFrames(2),
                     EthtoolPauseStatAttr::RxFrames(1),

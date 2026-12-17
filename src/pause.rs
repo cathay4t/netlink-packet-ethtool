@@ -19,6 +19,49 @@ const ETHTOOL_A_PAUSE_STAT_TX_FRAMES: u16 = 2;
 const ETHTOOL_A_PAUSE_STAT_RX_FRAMES: u16 = 3;
 const ETHTOOL_A_PAUSE_STAT_TX_PAUSE_STORM_EVENTS: u16 = 4;
 
+const ETHTOOL_MAC_STATS_SRC_AGGREGATE: u32 = 0;
+const ETHTOOL_MAC_STATS_SRC_EMAC: u32 = 1;
+const ETHTOOL_MAC_STATS_SRC_PMAC: u32 = 2;
+
+/// Source of the MAC statistics, `enum ethtool_mac_stats_src` in the kernel
+/// UAPI.
+#[derive(Debug, PartialEq, Eq, Clone, Copy)]
+#[non_exhaustive]
+pub enum EthtoolMacStatsSrc {
+    /// Aggregate statistics of the express MAC (eMAC) and the preemptible
+    /// MAC (pMAC) if the device supports a MAC merge layer, otherwise the
+    /// statistics of the single MAC.
+    Aggregate,
+    /// Statistics of the express MAC (eMAC) if the device supports a MAC
+    /// merge layer, otherwise the statistics of the single MAC.
+    Emac,
+    /// Statistics of the preemptible MAC (pMAC).
+    Pmac,
+    Other(u32),
+}
+
+impl From<u32> for EthtoolMacStatsSrc {
+    fn from(d: u32) -> Self {
+        match d {
+            ETHTOOL_MAC_STATS_SRC_AGGREGATE => Self::Aggregate,
+            ETHTOOL_MAC_STATS_SRC_EMAC => Self::Emac,
+            ETHTOOL_MAC_STATS_SRC_PMAC => Self::Pmac,
+            _ => Self::Other(d),
+        }
+    }
+}
+
+impl From<EthtoolMacStatsSrc> for u32 {
+    fn from(v: EthtoolMacStatsSrc) -> u32 {
+        match v {
+            EthtoolMacStatsSrc::Aggregate => ETHTOOL_MAC_STATS_SRC_AGGREGATE,
+            EthtoolMacStatsSrc::Emac => ETHTOOL_MAC_STATS_SRC_EMAC,
+            EthtoolMacStatsSrc::Pmac => ETHTOOL_MAC_STATS_SRC_PMAC,
+            EthtoolMacStatsSrc::Other(d) => d,
+        }
+    }
+}
+
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
 pub enum EthtoolPauseStatAttr {
@@ -83,7 +126,7 @@ pub enum EthtoolPauseAttr {
     Rx(bool),
     Tx(bool),
     Stats(Vec<EthtoolPauseStatAttr>),
-    StatsSrc(u32),
+    StatsSrc(EthtoolMacStatsSrc),
     Other(DefaultNla),
 }
 
@@ -107,7 +150,7 @@ impl Nla for EthtoolPauseAttr {
                 out.push(*value as u8)
             }
             Self::Stats(ref attrs) => attrs.emit_nested(out)?,
-            Self::StatsSrc(value) => append_u32(out, *value),
+            Self::StatsSrc(value) => append_u32(out, u32::from(*value)),
             Self::Other(ref attr) => attr.emit_value(out)?,
         }
         Ok(())
@@ -155,7 +198,8 @@ impl<'a> Parseable<NlaBuffer<'a>> for EthtoolPauseAttr {
             }
             ETHTOOL_A_PAUSE_STATS_SRC => Self::StatsSrc(
                 parse_u32(payload)
-                    .context("invalid ETHTOOL_A_PAUSE_STATS_SRC value")?,
+                    .context("invalid ETHTOOL_A_PAUSE_STATS_SRC value")?
+                    .into(),
             ),
             _ => Self::Other(
                 DefaultNla::parse(buf).context("invalid NLA (unknown kind)")?,

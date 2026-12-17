@@ -46,7 +46,7 @@ pub use self::{
         EthtoolLinkModeRateMatching,
     },
     message::{EthtoolAttr, EthtoolCmd, EthtoolMessage},
-    pause::{EthtoolPauseAttr, EthtoolPauseStatAttr},
+    pause::{EthtoolMacStatsSrc, EthtoolPauseAttr, EthtoolPauseStatAttr},
     ring::{EthtoolRingAttr, EthtoolTcpDataSplit},
     tsinfo::EthtoolTsInfoAttr,
 };
