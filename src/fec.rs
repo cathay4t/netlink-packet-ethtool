@@ -50,12 +50,12 @@ impl Nla for EthtoolFecAttr {
 
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            Self::Header(ref nlas) => nlas.emit_nested(out)?,
+            Self::Header(ref attrs) => attrs.emit_nested(out)?,
             Self::Other(ref attr) => attr.emit_value(out)?,
             Self::Modes(bitset) => bitset.emit_nested(out)?,
             Self::Auto(value) => out.push(*value as u8),
             Self::Active(value) => append_u32(out, u32::from(value.clone())),
-            Self::Stats(ref nlas) => nlas.emit_nested(out)?,
+            Self::Stats(ref attrs) => attrs.emit_nested(out)?,
         }
         Ok(())
     }
@@ -66,14 +66,14 @@ impl<'a> Parseable<NlaBuffer<'a>> for EthtoolFecAttr {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
             ETHTOOL_A_FEC_HEADER => {
-                let mut nlas = Vec::new();
+                let mut attrs = Vec::new();
                 let error_msg = "failed to parse fec header attributes";
                 for nla in NlasIterator::new(payload).context(error_msg)? {
                     let parsed =
                         EthtoolHeader::parse(&nla).context(error_msg)?;
-                    nlas.push(parsed);
+                    attrs.push(parsed);
                 }
-                Self::Header(nlas)
+                Self::Header(attrs)
             }
             ETHTOOL_A_FEC_MODES => {
                 Self::Modes(EthtoolBitset::parse(payload).context(format!(
@@ -110,16 +110,16 @@ impl<'a> Parseable<NlaBuffer<'a>> for EthtoolFecAttr {
     }
 }
 
-pub(crate) fn parse_fec_nlas(
+pub(crate) fn parse_fec_attrs(
     buffer: &[u8],
 ) -> Result<Vec<EthtoolAttr>, DecodeError> {
-    let mut nlas = Vec::new();
+    let mut attrs = Vec::new();
     let error_msg = "Failed to parse ethtool fec message attributes";
     for nla in NlasIterator::new(buffer).context(error_msg)? {
         let parsed = EthtoolFecAttr::parse(&nla).context(error_msg)?;
-        nlas.push(EthtoolAttr::Fec(parsed));
+        attrs.push(EthtoolAttr::Fec(parsed));
     }
-    Ok(nlas)
+    Ok(attrs)
 }
 
 #[derive(Debug, PartialEq, Eq, Clone, Default)]

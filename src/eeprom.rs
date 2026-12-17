@@ -45,7 +45,7 @@ impl Nla for EthtoolModuleEEPROMAttr {
 
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            Self::Header(ref nlas) => nlas.emit_nested(out)?,
+            Self::Header(ref attrs) => attrs.emit_nested(out)?,
             Self::Data(d) => out.extend_from_slice(d),
             Self::Page(d) | Self::Bank(d) | Self::I2CAddress(d) => out.push(*d),
             Self::Offset(d) | Self::Length(d) => append_u32(out, *d),
@@ -60,15 +60,15 @@ impl<'a> Parseable<NlaBuffer<'a>> for EthtoolModuleEEPROMAttr {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
             ETHTOOL_A_MODULE_EEPROM_HEADER => {
-                let mut nlas = Vec::new();
+                let mut attrs = Vec::new();
                 let error_msg =
                     "failed to parse module eeprom header attributes";
                 for nla in NlasIterator::new(payload).context(error_msg)? {
                     let parsed =
                         EthtoolHeader::parse(&nla).context(error_msg)?;
-                    nlas.push(parsed);
+                    attrs.push(parsed);
                 }
-                Self::Header(nlas)
+                Self::Header(attrs)
             }
             ETHTOOL_A_MODULE_EEPROM_OFFSET => Self::Offset(
                 parse_u32(payload)
@@ -99,16 +99,16 @@ impl<'a> Parseable<NlaBuffer<'a>> for EthtoolModuleEEPROMAttr {
     }
 }
 
-pub(crate) fn parse_module_eeprom_nlas(
+pub(crate) fn parse_module_eeprom_attrs(
     buffer: &[u8],
 ) -> Result<Vec<EthtoolAttr>, DecodeError> {
-    let mut nlas = Vec::new();
+    let mut attrs = Vec::new();
     let error_msg = "Failed to parse ethtool module eeprom message attributes";
     for nla in NlasIterator::new(buffer).context(error_msg)? {
         let parsed = EthtoolModuleEEPROMAttr::parse(&nla).context(error_msg)?;
-        nlas.push(EthtoolAttr::ModuleEEPROM(parsed));
+        attrs.push(EthtoolAttr::ModuleEEPROM(parsed));
     }
-    Ok(nlas)
+    Ok(attrs)
 }
 
 #[cfg(test)]

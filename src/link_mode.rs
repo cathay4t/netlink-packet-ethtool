@@ -97,7 +97,7 @@ impl Nla for EthtoolLinkModeAttr {
 
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            Self::Header(ref nlas) => nlas.emit_nested(out)?,
+            Self::Header(ref attrs) => attrs.emit_nested(out)?,
             Self::Other(ref attr) => attr.emit_value(out)?,
             Self::Autoneg(value) => out.push(*value as u8),
             Self::Duplex(value) => out.push(u8::from(*value)),
@@ -118,14 +118,14 @@ impl<'a> Parseable<NlaBuffer<'a>> for EthtoolLinkModeAttr {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
             ETHTOOL_A_LINKMODES_HEADER => {
-                let mut nlas = Vec::new();
+                let mut attrs = Vec::new();
                 let error_msg = "failed to parse link_mode header attributes";
                 for nla in NlasIterator::new(payload).context(error_msg)? {
                     let parsed =
                         EthtoolHeader::parse(&nla).context(error_msg)?;
-                    nlas.push(parsed);
+                    attrs.push(parsed);
                 }
-                Self::Header(nlas)
+                Self::Header(attrs)
             }
             ETHTOOL_A_LINKMODES_AUTONEG => Self::Autoneg(
                 parse_u8(payload)
@@ -178,16 +178,16 @@ impl<'a> Parseable<NlaBuffer<'a>> for EthtoolLinkModeAttr {
     }
 }
 
-pub(crate) fn parse_link_mode_nlas(
+pub(crate) fn parse_link_mode_attrs(
     buffer: &[u8],
 ) -> Result<Vec<EthtoolAttr>, DecodeError> {
-    let mut nlas = Vec::new();
+    let mut attrs = Vec::new();
     let error_msg = "Failed to parse ethtool link_mode message attributes";
     for nla in NlasIterator::new(buffer).context(error_msg)? {
         let parsed = EthtoolLinkModeAttr::parse(&nla).context(error_msg)?;
-        nlas.push(EthtoolAttr::LinkMode(parsed));
+        attrs.push(EthtoolAttr::LinkMode(parsed));
     }
-    Ok(nlas)
+    Ok(attrs)
 }
 
 #[cfg(test)]

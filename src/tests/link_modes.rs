@@ -34,7 +34,7 @@ fn test_parsing_link_modes_virtio() {
         msg,
         EthtoolMessage {
             cmd: EthtoolCmd::LinkModeGetReply,
-            nlas: vec![
+            attrs: vec![
                 EthtoolAttr::LinkMode(EthtoolLinkModeAttr::Header(vec![
                     EthtoolHeader::DevIndex(2),
                     EthtoolHeader::DevName("enp2s0".to_string()),
@@ -76,7 +76,7 @@ fn test_parsing_link_modes_veth() {
         msg,
         EthtoolMessage {
             cmd: EthtoolCmd::LinkModeGetReply,
-            nlas: vec![
+            attrs: vec![
                 EthtoolAttr::LinkMode(EthtoolLinkModeAttr::Header(vec![
                     EthtoolHeader::DevIndex(256),
                     EthtoolHeader::DevName("veth0".to_string()),

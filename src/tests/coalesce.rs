@@ -48,7 +48,7 @@ fn test_parsing_coalesce_netdevsim() {
         msg,
         EthtoolMessage {
             cmd: EthtoolCmd::CoalesceGetReply,
-            nlas: vec![
+            attrs: vec![
                 EthtoolAttr::Coalesce(EthtoolCoalesceAttr::Header(vec![
                     EthtoolHeader::DevIndex(163),
                     EthtoolHeader::DevName("sim0".to_string()),
@@ -109,7 +109,7 @@ fn test_parsing_coalesce_virtio() {
         msg,
         EthtoolMessage {
             cmd: EthtoolCmd::CoalesceGetReply,
-            nlas: vec![
+            attrs: vec![
                 EthtoolAttr::Coalesce(EthtoolCoalesceAttr::Header(vec![
                     EthtoolHeader::DevIndex(2),
                     EthtoolHeader::DevName("enp2s0".to_string()),

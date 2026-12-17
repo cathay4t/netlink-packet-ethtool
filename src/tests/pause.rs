@@ -35,7 +35,7 @@ fn test_parsing_pause_netdevsim() {
         msg,
         EthtoolMessage {
             cmd: EthtoolCmd::PauseGetReply,
-            nlas: vec![
+            attrs: vec![
                 EthtoolAttr::Pause(EthtoolPauseAttr::Header(vec![
                     EthtoolHeader::DevIndex(163),
                     EthtoolHeader::DevName("sim0".to_string()),
@@ -68,7 +68,7 @@ fn test_parsing_pause_stats_netdevsim() {
         msg,
         EthtoolMessage {
             cmd: EthtoolCmd::PauseGetReply,
-            nlas: vec![
+            attrs: vec![
                 EthtoolAttr::Pause(EthtoolPauseAttr::Header(vec![
                     EthtoolHeader::DevIndex(163),
                     EthtoolHeader::DevName("sim0".to_string()),

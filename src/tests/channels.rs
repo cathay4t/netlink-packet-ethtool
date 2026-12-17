@@ -19,7 +19,7 @@ fn test_channels_get_reply() {
 
     let expected = EthtoolMessage {
         cmd: EthtoolCmd::ChannelGetReply,
-        nlas: vec![
+        attrs: vec![
             EthtoolAttr::Channel(EthtoolChannelAttr::Header(vec![
                 EthtoolHeader::DevIndex(2),
                 EthtoolHeader::DevName("eth0".to_string()),
@@ -51,7 +51,7 @@ fn test_channels_set_rx() {
 
     let msg = EthtoolMessage {
         cmd: EthtoolCmd::ChannelSet,
-        nlas: vec![
+        attrs: vec![
             EthtoolAttr::Channel(EthtoolChannelAttr::Header(vec![
                 EthtoolHeader::DevName("eth0".to_string()),
             ])),
@@ -74,7 +74,7 @@ fn test_channels_set_tx() {
 
     let msg = EthtoolMessage {
         cmd: EthtoolCmd::ChannelSet,
-        nlas: vec![
+        attrs: vec![
             EthtoolAttr::Channel(EthtoolChannelAttr::Header(vec![
                 EthtoolHeader::DevName("eth0".to_string()),
             ])),
@@ -97,7 +97,7 @@ fn test_channels_set_other() {
 
     let msg = EthtoolMessage {
         cmd: EthtoolCmd::ChannelSet,
-        nlas: vec![
+        attrs: vec![
             EthtoolAttr::Channel(EthtoolChannelAttr::Header(vec![
                 EthtoolHeader::DevName("eth0".to_string()),
             ])),
@@ -120,7 +120,7 @@ fn test_channels_set_combined() {
 
     let msg = EthtoolMessage {
         cmd: EthtoolCmd::ChannelSet,
-        nlas: vec![
+        attrs: vec![
             EthtoolAttr::Channel(EthtoolChannelAttr::Header(vec![
                 EthtoolHeader::DevName("eth0".to_string()),
             ])),
@@ -149,7 +149,7 @@ fn test_parsing_channels_netdevsim() {
         msg,
         EthtoolMessage {
             cmd: EthtoolCmd::ChannelGetReply,
-            nlas: vec![
+            attrs: vec![
                 EthtoolAttr::Channel(EthtoolChannelAttr::Header(vec![
                     EthtoolHeader::DevIndex(163),
                     EthtoolHeader::DevName("sim0".to_string()),
@@ -178,7 +178,7 @@ fn test_parsing_channels_veth() {
         msg,
         EthtoolMessage {
             cmd: EthtoolCmd::ChannelGetReply,
-            nlas: vec![
+            attrs: vec![
                 EthtoolAttr::Channel(EthtoolChannelAttr::Header(vec![
                     EthtoolHeader::DevIndex(256),
                     EthtoolHeader::DevName("veth0".to_string()),

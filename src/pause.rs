@@ -102,11 +102,11 @@ impl Nla for EthtoolPauseAttr {
 
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            Self::Header(ref nlas) => nlas.emit_nested(out)?,
+            Self::Header(ref attrs) => attrs.emit_nested(out)?,
             Self::AutoNeg(value) | Self::Rx(value) | Self::Tx(value) => {
                 out.push(*value as u8)
             }
-            Self::Stats(ref nlas) => nlas.emit_nested(out)?,
+            Self::Stats(ref attrs) => attrs.emit_nested(out)?,
             Self::StatsSrc(value) => append_u32(out, *value),
             Self::Other(ref attr) => attr.emit_value(out)?,
         }
@@ -119,14 +119,14 @@ impl<'a> Parseable<NlaBuffer<'a>> for EthtoolPauseAttr {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
             ETHTOOL_A_PAUSE_HEADER => {
-                let mut nlas = Vec::new();
+                let mut attrs = Vec::new();
                 let error_msg = "failed to parse pause header attributes";
                 for nla in NlasIterator::new(payload).context(error_msg)? {
                     let parsed =
                         EthtoolHeader::parse(&nla).context(error_msg)?;
-                    nlas.push(parsed);
+                    attrs.push(parsed);
                 }
-                Self::Header(nlas)
+                Self::Header(attrs)
             }
             ETHTOOL_A_PAUSE_AUTONEG => Self::AutoNeg(
                 parse_u8(payload)
@@ -144,14 +144,14 @@ impl<'a> Parseable<NlaBuffer<'a>> for EthtoolPauseAttr {
                     != 0,
             ),
             ETHTOOL_A_PAUSE_STATS => {
-                let mut nlas = Vec::new();
+                let mut attrs = Vec::new();
                 let error_msg = "failed to parse pause stats attributes";
                 for nla in NlasIterator::new(payload).context(error_msg)? {
                     let parsed =
                         EthtoolPauseStatAttr::parse(&nla).context(error_msg)?;
-                    nlas.push(parsed);
+                    attrs.push(parsed);
                 }
-                Self::Stats(nlas)
+                Self::Stats(attrs)
             }
             ETHTOOL_A_PAUSE_STATS_SRC => Self::StatsSrc(
                 parse_u32(payload)
@@ -164,16 +164,16 @@ impl<'a> Parseable<NlaBuffer<'a>> for EthtoolPauseAttr {
     }
 }
 
-pub(crate) fn parse_pause_nlas(
+pub(crate) fn parse_pause_attrs(
     buffer: &[u8],
 ) -> Result<Vec<EthtoolAttr>, DecodeError> {
-    let mut nlas = Vec::new();
+    let mut attrs = Vec::new();
     let error_msg = "Failed to parse ethtool pause message attributes";
     for nla in NlasIterator::new(buffer).context(error_msg)? {
         let parsed = EthtoolPauseAttr::parse(&nla).context(error_msg)?;
-        nlas.push(EthtoolAttr::Pause(parsed));
+        attrs.push(EthtoolAttr::Pause(parsed));
     }
-    Ok(nlas)
+    Ok(attrs)
 }
 
 #[cfg(test)]

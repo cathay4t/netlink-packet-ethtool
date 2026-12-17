@@ -6,15 +6,15 @@ use netlink_packet_core::{
 use netlink_packet_generic::{GenlFamily, GenlHeader};
 
 use crate::{
-    channel::{parse_channel_nlas, EthtoolChannelAttr},
-    coalesce::{parse_coalesce_nlas, EthtoolCoalesceAttr},
-    eeprom::{parse_module_eeprom_nlas, EthtoolModuleEEPROMAttr},
-    feature::{parse_feature_nlas, EthtoolFeatureAttr},
-    fec::{parse_fec_nlas, EthtoolFecAttr},
-    link_mode::{parse_link_mode_nlas, EthtoolLinkModeAttr},
-    pause::{parse_pause_nlas, EthtoolPauseAttr},
-    ring::{parse_ring_nlas, EthtoolRingAttr},
-    tsinfo::{parse_tsinfo_nlas, EthtoolTsInfoAttr},
+    channel::{parse_channel_attrs, EthtoolChannelAttr},
+    coalesce::{parse_coalesce_attrs, EthtoolCoalesceAttr},
+    eeprom::{parse_module_eeprom_attrs, EthtoolModuleEEPROMAttr},
+    feature::{parse_feature_attrs, EthtoolFeatureAttr},
+    fec::{parse_fec_attrs, EthtoolFecAttr},
+    link_mode::{parse_link_mode_attrs, EthtoolLinkModeAttr},
+    pause::{parse_pause_attrs, EthtoolPauseAttr},
+    ring::{parse_ring_attrs, EthtoolRingAttr},
+    tsinfo::{parse_tsinfo_attrs, EthtoolTsInfoAttr},
     EthtoolHeader,
 };
 
@@ -143,7 +143,7 @@ impl Nla for EthtoolAttr {
 #[non_exhaustive]
 pub struct EthtoolMessage {
     pub cmd: EthtoolCmd,
-    pub nlas: Vec<EthtoolAttr>,
+    pub attrs: Vec<EthtoolAttr>,
 }
 
 impl GenlFamily for EthtoolMessage {
@@ -161,14 +161,14 @@ impl GenlFamily for EthtoolMessage {
 }
 
 impl EthtoolMessage {
-    pub fn new(cmd: EthtoolCmd, nlas: Vec<EthtoolAttr>) -> Self {
-        Self { cmd, nlas }
+    pub fn new(cmd: EthtoolCmd, attrs: Vec<EthtoolAttr>) -> Self {
+        Self { cmd, attrs }
     }
 
     /// Whether this query has no target interface and should be sent as a
     /// dump.
     pub fn is_dump(&self) -> bool {
-        !self.nlas.iter().any(EthtoolAttr::has_device)
+        !self.attrs.iter().any(EthtoolAttr::has_device)
     }
 }
 
@@ -223,7 +223,7 @@ impl EthtoolAttr {
 
 impl Emitable for EthtoolMessage {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
-        self.nlas.emit_nested(out)
+        self.attrs.emit_nested(out)
     }
 }
 
@@ -235,39 +235,39 @@ impl ParseableParametrized<[u8], GenlHeader> for EthtoolMessage {
         Ok(match header.cmd {
             ETHTOOL_MSG_PAUSE_GET_REPLY => Self {
                 cmd: EthtoolCmd::PauseGetReply,
-                nlas: parse_pause_nlas(buffer)?,
+                attrs: parse_pause_attrs(buffer)?,
             },
             ETHTOOL_MSG_FEATURES_GET_REPLY => Self {
                 cmd: EthtoolCmd::FeatureGetReply,
-                nlas: parse_feature_nlas(buffer)?,
+                attrs: parse_feature_attrs(buffer)?,
             },
             ETHTOOL_MSG_LINKMODES_GET_REPLY => Self {
                 cmd: EthtoolCmd::LinkModeGetReply,
-                nlas: parse_link_mode_nlas(buffer)?,
+                attrs: parse_link_mode_attrs(buffer)?,
             },
             ETHTOOL_MSG_RINGS_GET_REPLY => Self {
                 cmd: EthtoolCmd::RingGetReply,
-                nlas: parse_ring_nlas(buffer)?,
+                attrs: parse_ring_attrs(buffer)?,
             },
             ETHTOOL_MSG_COALESCE_GET_REPLY => Self {
                 cmd: EthtoolCmd::CoalesceGetReply,
-                nlas: parse_coalesce_nlas(buffer)?,
+                attrs: parse_coalesce_attrs(buffer)?,
             },
             ETHTOOL_MSG_TSINFO_GET_REPLY => Self {
                 cmd: EthtoolCmd::TsInfoGetReply,
-                nlas: parse_tsinfo_nlas(buffer)?,
+                attrs: parse_tsinfo_attrs(buffer)?,
             },
             ETHTOOL_MSG_FEC_GET_REPLY => Self {
                 cmd: EthtoolCmd::FecGetReply,
-                nlas: parse_fec_nlas(buffer)?,
+                attrs: parse_fec_attrs(buffer)?,
             },
             ETHTOOL_MSG_CHANNELS_GET_REPLY => Self {
                 cmd: EthtoolCmd::ChannelGetReply,
-                nlas: parse_channel_nlas(buffer)?,
+                attrs: parse_channel_attrs(buffer)?,
             },
             ETHTOOL_MSG_MODULE_EEPROM_GET_REPLY => Self {
                 cmd: EthtoolCmd::ModuleEEPROMGetReply,
-                nlas: parse_module_eeprom_nlas(buffer)?,
+                attrs: parse_module_eeprom_attrs(buffer)?,
             },
             cmd => {
                 return Err(DecodeError::from(format!(

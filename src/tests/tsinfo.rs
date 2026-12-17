@@ -40,16 +40,16 @@ fn test_parsing_tsinfo_virtio() {
     let msg = parse_and_round_trip(&raw);
 
     assert_eq!(msg.cmd, EthtoolCmd::TsInfoGetReply);
-    assert_eq!(msg.nlas.len(), 2);
+    assert_eq!(msg.attrs.len(), 2);
     assert_eq!(
-        msg.nlas[0],
+        msg.attrs[0],
         EthtoolAttr::TsInfo(EthtoolTsInfoAttr::Header(vec![
             EthtoolHeader::DevIndex(2),
             EthtoolHeader::DevName("enp2s0".to_string()),
         ]))
     );
     assert_eq!(
-        msg.nlas[1],
+        msg.attrs[1],
         EthtoolAttr::TsInfo(EthtoolTsInfoAttr::Timestamping(EthtoolBitset {
             nomask: true,
             size: 19,
@@ -97,16 +97,16 @@ fn test_parsing_tsinfo_netdevsim() {
     let msg = parse_and_round_trip(&raw);
 
     assert_eq!(msg.cmd, EthtoolCmd::TsInfoGetReply);
-    assert_eq!(msg.nlas.len(), 5);
+    assert_eq!(msg.attrs.len(), 5);
     assert_eq!(
-        msg.nlas[0],
+        msg.attrs[0],
         EthtoolAttr::TsInfo(EthtoolTsInfoAttr::Header(vec![
             EthtoolHeader::DevIndex(163),
             EthtoolHeader::DevName("sim0".to_string()),
         ]))
     );
     assert_eq!(
-        msg.nlas[1],
+        msg.attrs[1],
         EthtoolAttr::TsInfo(EthtoolTsInfoAttr::Timestamping(EthtoolBitset {
             nomask: true,
             size: 19,
@@ -125,20 +125,20 @@ fn test_parsing_tsinfo_netdevsim() {
         }))
     );
     assert_eq!(
-        msg.nlas[2],
+        msg.attrs[2],
         EthtoolAttr::TsInfo(EthtoolTsInfoAttr::PhcIndex(0))
     );
     // Unknown/newer kernel attributes (ETHTOOL_A_TSINFO_HWTSTAMP_PROVIDER
     // and ETHTOOL_A_TSINFO_HWTSTAMP_SOURCE) are kept as raw attributes.
     assert_eq!(
-        msg.nlas[3],
+        msg.attrs[3],
         EthtoolAttr::TsInfo(EthtoolTsInfoAttr::Other(DefaultNla::new(
             7 | NLA_F_NESTED,
             vec![8, 0, 1, 0, 0, 0, 0, 0, 8, 0, 2, 0, 0, 0, 0, 0,]
         )))
     );
     assert_eq!(
-        msg.nlas[4],
+        msg.attrs[4],
         EthtoolAttr::TsInfo(EthtoolTsInfoAttr::Other(DefaultNla::new(
             8,
             vec![1, 0, 0, 0]

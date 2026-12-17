@@ -41,7 +41,7 @@ impl Nla for EthtoolTsInfoAttr {
 
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            Self::Header(ref nlas) => nlas.emit_nested(out)?,
+            Self::Header(ref attrs) => attrs.emit_nested(out)?,
             Self::Other(ref attr) => attr.emit_value(out)?,
             Self::Timestamping(bitset)
             | Self::TxTypes(bitset)
@@ -57,14 +57,14 @@ impl<'a> Parseable<NlaBuffer<'a>> for EthtoolTsInfoAttr {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
             ETHTOOL_A_TSINFO_HEADER => {
-                let mut nlas = Vec::new();
+                let mut attrs = Vec::new();
                 let error_msg = "failed to parse tsinfo header attributes";
                 for nla in NlasIterator::new(payload).context(error_msg)? {
                     let parsed =
                         EthtoolHeader::parse(&nla).context(error_msg)?;
-                    nlas.push(parsed);
+                    attrs.push(parsed);
                 }
-                Self::Header(nlas)
+                Self::Header(attrs)
             }
             ETHTOOL_A_TSINFO_TIMESTAMPING => Self::Timestamping(
                 EthtoolBitset::parse(payload)
@@ -89,14 +89,14 @@ impl<'a> Parseable<NlaBuffer<'a>> for EthtoolTsInfoAttr {
     }
 }
 
-pub(crate) fn parse_tsinfo_nlas(
+pub(crate) fn parse_tsinfo_attrs(
     buffer: &[u8],
 ) -> Result<Vec<EthtoolAttr>, DecodeError> {
-    let mut nlas = Vec::new();
+    let mut attrs = Vec::new();
     let error_msg = "Failed to parse ethtool tsinfo message attributes";
     for nla in NlasIterator::new(buffer).context(error_msg)? {
         let parsed = EthtoolTsInfoAttr::parse(&nla).context(error_msg)?;
-        nlas.push(EthtoolAttr::TsInfo(parsed));
+        attrs.push(EthtoolAttr::TsInfo(parsed));
     }
-    Ok(nlas)
+    Ok(attrs)
 }

@@ -37,16 +37,16 @@ fn test_parsing_features_compact_bitsets() {
     let msg = parse_and_round_trip(&raw);
 
     assert_eq!(msg.cmd, EthtoolCmd::FeatureGetReply);
-    assert_eq!(msg.nlas.len(), 5);
+    assert_eq!(msg.attrs.len(), 5);
     assert_eq!(
-        msg.nlas[0],
+        msg.attrs[0],
         EthtoolAttr::Feature(EthtoolFeatureAttr::Header(vec![
             EthtoolHeader::DevIndex(163),
             EthtoolHeader::DevName("sim0".to_string()),
         ]))
     );
     assert_eq!(
-        msg.nlas[1],
+        msg.attrs[1],
         EthtoolAttr::Feature(EthtoolFeatureAttr::Hw(EthtoolBitset {
             nomask: false,
             size: 64,
@@ -57,7 +57,7 @@ fn test_parsing_features_compact_bitsets() {
         }))
     );
     assert_eq!(
-        msg.nlas[2],
+        msg.attrs[2],
         EthtoolAttr::Feature(EthtoolFeatureAttr::Wanted(EthtoolBitset {
             nomask: true,
             size: 64,
@@ -68,7 +68,7 @@ fn test_parsing_features_compact_bitsets() {
         }))
     );
     assert_eq!(
-        msg.nlas[3],
+        msg.attrs[3],
         EthtoolAttr::Feature(EthtoolFeatureAttr::Active(EthtoolBitset {
             nomask: true,
             size: 64,
@@ -79,7 +79,7 @@ fn test_parsing_features_compact_bitsets() {
         }))
     );
     assert_eq!(
-        msg.nlas[4],
+        msg.attrs[4],
         EthtoolAttr::Feature(EthtoolFeatureAttr::NoChange(EthtoolBitset {
             nomask: true,
             size: 64,
@@ -378,16 +378,16 @@ fn test_parsing_features_string_bitsets() {
     let msg = parse_and_round_trip(&raw);
 
     assert_eq!(msg.cmd, EthtoolCmd::FeatureGetReply);
-    assert_eq!(msg.nlas.len(), 5);
+    assert_eq!(msg.attrs.len(), 5);
     assert_eq!(
-        msg.nlas[0],
+        msg.attrs[0],
         EthtoolAttr::Feature(EthtoolFeatureAttr::Header(vec![
             EthtoolHeader::DevIndex(2),
             EthtoolHeader::DevName("enp2s0".to_string()),
         ]))
     );
 
-    let hw = match &msg.nlas[1] {
+    let hw = match &msg.attrs[1] {
         EthtoolAttr::Feature(EthtoolFeatureAttr::Hw(bitset)) => bitset,
         other => panic!("Expected HW features, got {other:?}"),
     };
@@ -418,7 +418,7 @@ fn test_parsing_features_string_bitsets() {
     );
     assert!(bits.iter().any(|bit| bit.name.as_deref() == Some("")));
 
-    let wanted = match &msg.nlas[2] {
+    let wanted = match &msg.attrs[2] {
         EthtoolAttr::Feature(EthtoolFeatureAttr::Wanted(bitset)) => bitset,
         other => panic!("Expected wanted features, got {other:?}"),
     };
@@ -438,7 +438,7 @@ fn test_parsing_features_string_bitsets() {
         }
     );
 
-    let active = match &msg.nlas[3] {
+    let active = match &msg.attrs[3] {
         EthtoolAttr::Feature(EthtoolFeatureAttr::Active(bitset)) => bitset,
         other => panic!("Expected active features, got {other:?}"),
     };
@@ -450,7 +450,7 @@ fn test_parsing_features_string_bitsets() {
         15
     );
 
-    let nochange = match &msg.nlas[4] {
+    let nochange = match &msg.attrs[4] {
         EthtoolAttr::Feature(EthtoolFeatureAttr::NoChange(bitset)) => bitset,
         other => panic!("Expected nochange features, got {other:?}"),
     };

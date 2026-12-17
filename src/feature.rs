@@ -38,7 +38,7 @@ impl Nla for EthtoolFeatureAttr {
 
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            Self::Header(ref nlas) => nlas.emit_nested(out)?,
+            Self::Header(ref attrs) => attrs.emit_nested(out)?,
             Self::Hw(bitset)
             | Self::Wanted(bitset)
             | Self::Active(bitset)
@@ -54,14 +54,14 @@ impl<'a> Parseable<NlaBuffer<'a>> for EthtoolFeatureAttr {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
             ETHTOOL_A_FEATURES_HEADER => {
-                let mut nlas = Vec::new();
+                let mut attrs = Vec::new();
                 let error_msg = "failed to parse feature header attributes";
                 for nla in NlasIterator::new(payload).context(error_msg)? {
                     let parsed =
                         EthtoolHeader::parse(&nla).context(error_msg)?;
-                    nlas.push(parsed);
+                    attrs.push(parsed);
                 }
-                Self::Header(nlas)
+                Self::Header(attrs)
             }
             ETHTOOL_A_FEATURES_HW => Self::Hw(
                 EthtoolBitset::parse(payload)
@@ -89,14 +89,14 @@ impl<'a> Parseable<NlaBuffer<'a>> for EthtoolFeatureAttr {
     }
 }
 
-pub(crate) fn parse_feature_nlas(
+pub(crate) fn parse_feature_attrs(
     buffer: &[u8],
 ) -> Result<Vec<EthtoolAttr>, DecodeError> {
-    let mut nlas = Vec::new();
+    let mut attrs = Vec::new();
     let error_msg = "Failed to parse ethtool feature message attributes";
     for nla in NlasIterator::new(buffer).context(error_msg)? {
         let parsed = EthtoolFeatureAttr::parse(&nla).context(error_msg)?;
-        nlas.push(EthtoolAttr::Feature(parsed));
+        attrs.push(EthtoolAttr::Feature(parsed));
     }
-    Ok(nlas)
+    Ok(attrs)
 }

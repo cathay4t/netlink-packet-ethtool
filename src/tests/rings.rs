@@ -39,7 +39,7 @@ fn test_parsing_rings_netdevsim() {
         msg,
         EthtoolMessage {
             cmd: EthtoolCmd::RingGetReply,
-            nlas: vec![
+            attrs: vec![
                 EthtoolAttr::Ring(EthtoolRingAttr::Header(vec![
                     EthtoolHeader::DevIndex(163),
                     EthtoolHeader::DevName("sim0".to_string()),
@@ -93,7 +93,7 @@ fn test_parsing_rings_virtio() {
         msg,
         EthtoolMessage {
             cmd: EthtoolCmd::RingGetReply,
-            nlas: vec![
+            attrs: vec![
                 EthtoolAttr::Ring(EthtoolRingAttr::Header(vec![
                     EthtoolHeader::DevIndex(2),
                     EthtoolHeader::DevName("enp2s0".to_string()),

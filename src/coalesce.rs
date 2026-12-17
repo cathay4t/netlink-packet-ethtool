@@ -119,7 +119,7 @@ impl Nla for EthtoolCoalesceProfileAttr {
 
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            Self::IrqModeration(ref nlas) => nlas.emit_nested(out)?,
+            Self::IrqModeration(ref attrs) => attrs.emit_nested(out)?,
             Self::Other(ref attr) => attr.emit_value(out)?,
         }
         Ok(())
@@ -131,14 +131,14 @@ impl<'a> Parseable<NlaBuffer<'a>> for EthtoolCoalesceProfileAttr {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
             ETHTOOL_A_PROFILE_IRQ_MODERATION => {
-                let mut nlas = Vec::new();
+                let mut attrs = Vec::new();
                 let error_msg = "failed to parse irq moderation attributes";
                 for nla in NlasIterator::new(payload).context(error_msg)? {
                     let parsed = EthtoolCoalesceIrqModerationAttr::parse(&nla)
                         .context(error_msg)?;
-                    nlas.push(parsed);
+                    attrs.push(parsed);
                 }
-                Self::IrqModeration(nlas)
+                Self::IrqModeration(attrs)
             }
             _ => Self::Other(
                 DefaultNla::parse(buf).context("invalid NLA (unknown kind)")?,
@@ -147,17 +147,17 @@ impl<'a> Parseable<NlaBuffer<'a>> for EthtoolCoalesceProfileAttr {
     }
 }
 
-fn parse_profile_nlas(
+fn parse_profile_attrs(
     payload: &[u8],
 ) -> Result<Vec<EthtoolCoalesceProfileAttr>, DecodeError> {
-    let mut nlas = Vec::new();
+    let mut attrs = Vec::new();
     let error_msg = "failed to parse coalesce profile attributes";
     for nla in NlasIterator::new(payload).context(error_msg)? {
         let parsed =
             EthtoolCoalesceProfileAttr::parse(&nla).context(error_msg)?;
-        nlas.push(parsed);
+        attrs.push(parsed);
     }
-    Ok(nlas)
+    Ok(attrs)
 }
 
 #[derive(Debug, PartialEq, Eq, Clone)]
@@ -241,7 +241,7 @@ impl Nla for EthtoolCoalesceAttr {
 
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            Self::Header(ref nlas) => nlas.emit_nested(out)?,
+            Self::Header(ref attrs) => attrs.emit_nested(out)?,
             Self::Other(ref attr) => attr.emit_value(out)?,
             Self::RxUsecs(d)
             | Self::RxMaxFrames(d)
@@ -272,8 +272,8 @@ impl Nla for EthtoolCoalesceAttr {
             | Self::UseAdaptiveTx(d)
             | Self::UseCqeModeTx(d)
             | Self::UseCqeModeRx(d) => out.push((*d).into()),
-            Self::RxProfile(ref nlas) | Self::TxProfile(ref nlas) => {
-                nlas.emit_nested(out)?
+            Self::RxProfile(ref attrs) | Self::TxProfile(ref attrs) => {
+                attrs.emit_nested(out)?
             }
         }
         Ok(())
@@ -285,14 +285,14 @@ impl<'a> Parseable<NlaBuffer<'a>> for EthtoolCoalesceAttr {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
             ETHTOOL_A_COALESCE_HEADER => {
-                let mut nlas = Vec::new();
+                let mut attrs = Vec::new();
                 let error_msg = "failed to parse coalesce header attributes";
                 for nla in NlasIterator::new(payload).context(error_msg)? {
                     let parsed =
                         EthtoolHeader::parse(&nla).context(error_msg)?;
-                    nlas.push(parsed);
+                    attrs.push(parsed);
                 }
-                Self::Header(nlas)
+                Self::Header(attrs)
             }
             ETHTOOL_A_COALESCE_RX_USECS => Self::RxUsecs(
                 parse_u32(payload)
@@ -449,12 +449,12 @@ impl<'a> Parseable<NlaBuffer<'a>> for EthtoolCoalesceAttr {
             }
 
             ETHTOOL_A_COALESCE_RX_PROFILE => Self::RxProfile(
-                parse_profile_nlas(payload)
+                parse_profile_attrs(payload)
                     .context("Invalid ETHTOOL_A_COALESCE_RX_PROFILE value")?,
             ),
 
             ETHTOOL_A_COALESCE_TX_PROFILE => Self::TxProfile(
-                parse_profile_nlas(payload)
+                parse_profile_attrs(payload)
                     .context("Invalid ETHTOOL_A_COALESCE_TX_PROFILE value")?,
             ),
 
@@ -476,16 +476,16 @@ impl<'a> Parseable<NlaBuffer<'a>> for EthtoolCoalesceAttr {
     }
 }
 
-pub(crate) fn parse_coalesce_nlas(
+pub(crate) fn parse_coalesce_attrs(
     buffer: &[u8],
 ) -> Result<Vec<EthtoolAttr>, DecodeError> {
-    let mut nlas = Vec::new();
+    let mut attrs = Vec::new();
     let error_msg = "Failed to parse ethtool coalesce message attributes";
     for nla in NlasIterator::new(buffer).context(error_msg)? {
         let parsed = EthtoolCoalesceAttr::parse(&nla).context(error_msg)?;
-        nlas.push(EthtoolAttr::Coalesce(parsed));
+        attrs.push(EthtoolAttr::Coalesce(parsed));
     }
-    Ok(nlas)
+    Ok(attrs)
 }
 
 #[cfg(test)]

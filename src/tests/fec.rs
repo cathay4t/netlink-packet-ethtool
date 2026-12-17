@@ -37,7 +37,7 @@ fn test_parsing_fec_netdevsim() {
         msg,
         EthtoolMessage {
             cmd: EthtoolCmd::FecGetReply,
-            nlas: vec![
+            attrs: vec![
                 EthtoolAttr::Fec(EthtoolFecAttr::Header(vec![
                     EthtoolHeader::DevIndex(163),
                     EthtoolHeader::DevName("sim0".to_string()),
@@ -78,7 +78,7 @@ fn test_parsing_fec_baser() {
         msg,
         EthtoolMessage {
             cmd: EthtoolCmd::FecGetReply,
-            nlas: vec![
+            attrs: vec![
                 EthtoolAttr::Fec(EthtoolFecAttr::Header(vec![
                     EthtoolHeader::DevIndex(164),
                     EthtoolHeader::DevName("sim1".to_string()),
@@ -131,20 +131,20 @@ fn test_parsing_fec_stats_netdevsim() {
     let msg = parse_and_round_trip(&raw);
 
     assert_eq!(msg.cmd, EthtoolCmd::FecGetReply);
-    assert_eq!(msg.nlas.len(), 5);
+    assert_eq!(msg.attrs.len(), 5);
     assert_eq!(
-        msg.nlas[0],
+        msg.attrs[0],
         EthtoolAttr::Fec(EthtoolFecAttr::Header(vec![
             EthtoolHeader::DevIndex(163),
             EthtoolHeader::DevName("sim0".to_string()),
         ]))
     );
-    assert_eq!(msg.nlas[2], EthtoolAttr::Fec(EthtoolFecAttr::Auto(false)));
+    assert_eq!(msg.attrs[2], EthtoolAttr::Fec(EthtoolFecAttr::Auto(false)));
     assert_eq!(
-        msg.nlas[3],
+        msg.attrs[3],
         EthtoolAttr::Fec(EthtoolFecAttr::Active(EthtoolFecMode::Rs))
     );
-    let stats = match &msg.nlas[4] {
+    let stats = match &msg.attrs[4] {
         EthtoolAttr::Fec(EthtoolFecAttr::Stats(stats)) => stats,
         other => panic!("Expected FEC stats, got {other:?}"),
     };
