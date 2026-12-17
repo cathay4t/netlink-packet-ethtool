@@ -54,7 +54,7 @@ impl Nla for EthtoolFecAttr {
             Self::Other(ref attr) => attr.emit_value(out)?,
             Self::Modes(bitset) => bitset.emit_nested(out)?,
             Self::Auto(value) => out.push(*value as u8),
-            Self::Active(value) => append_u32(out, u32::from(value.clone())),
+            Self::Active(value) => append_u32(out, u32::from(*value)),
             Self::Stats(ref attrs) => attrs.emit_nested(out)?,
         }
         Ok(())
@@ -122,7 +122,7 @@ pub(crate) fn parse_fec_attrs(
     Ok(attrs)
 }
 
-#[derive(Debug, PartialEq, Eq, Clone, Default)]
+#[derive(Debug, PartialEq, Eq, Clone, Copy, Default)]
 #[non_exhaustive]
 pub enum EthtoolFecMode {
     #[default]
@@ -130,23 +130,19 @@ pub enum EthtoolFecMode {
     Rs,
     Baser,
     Llrs,
-    /// Index and name of FEC mode, only the index matters when setting.
-    Other(u32, String),
+    /// Link mode bit index of an FEC mode unknown to this crate.
+    Other(u32),
 }
 
 impl std::fmt::Display for EthtoolFecMode {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(
-            f,
-            "{}",
-            match self {
-                Self::None => "none",
-                Self::Rs => "rs",
-                Self::Baser => "baser",
-                Self::Llrs => "llrs",
-                Self::Other(_, n) => n.as_str(),
-            }
-        )
+        match self {
+            Self::None => write!(f, "none"),
+            Self::Rs => write!(f, "rs"),
+            Self::Baser => write!(f, "baser"),
+            Self::Llrs => write!(f, "llrs"),
+            Self::Other(d) => write!(f, "{d}"),
+        }
     }
 }
 
@@ -157,7 +153,7 @@ impl From<u32> for EthtoolFecMode {
             ETHTOOL_LINK_MODE_FEC_RS_BIT => Self::Rs,
             ETHTOOL_LINK_MODE_FEC_BASER_BIT => Self::Baser,
             ETHTOOL_LINK_MODE_FEC_LLRS_BIT => Self::Llrs,
-            _ => Self::Other(d, String::new()),
+            _ => Self::Other(d),
         }
     }
 }
@@ -169,7 +165,7 @@ impl From<EthtoolFecMode> for u32 {
             EthtoolFecMode::Rs => ETHTOOL_LINK_MODE_FEC_RS_BIT,
             EthtoolFecMode::Baser => ETHTOOL_LINK_MODE_FEC_BASER_BIT,
             EthtoolFecMode::Llrs => ETHTOOL_LINK_MODE_FEC_LLRS_BIT,
-            EthtoolFecMode::Other(d, _) => d,
+            EthtoolFecMode::Other(d) => d,
         }
     }
 }
