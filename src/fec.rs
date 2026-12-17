@@ -67,7 +67,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for EthtoolFecAttr {
         Ok(match buf.kind_bare() {
             ETHTOOL_A_FEC_HEADER => {
                 let mut nlas = Vec::new();
-                let error_msg = "failed to parse link_mode header attributes";
+                let error_msg = "failed to parse fec header attributes";
                 for nla in NlasIterator::new(payload).context(error_msg)? {
                     let parsed =
                         EthtoolHeader::parse(&nla).context(error_msg)?;

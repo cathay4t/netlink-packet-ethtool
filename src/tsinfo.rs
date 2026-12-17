@@ -58,7 +58,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for EthtoolTsInfoAttr {
         Ok(match buf.kind_bare() {
             ETHTOOL_A_TSINFO_HEADER => {
                 let mut nlas = Vec::new();
-                let error_msg = "failed to parse link_mode header attributes";
+                let error_msg = "failed to parse tsinfo header attributes";
                 for nla in NlasIterator::new(payload).context(error_msg)? {
                     let parsed =
                         EthtoolHeader::parse(&nla).context(error_msg)?;
