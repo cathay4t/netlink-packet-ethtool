@@ -40,7 +40,11 @@ pub use self::{
     feature::EthtoolFeatureAttr,
     fec::{EthtoolFecAttr, EthtoolFecMode, EthtoolFecStatAttr},
     header::{EthtoolHeaderAttr, EthtoolHeaderFlags},
-    link_mode::{EthtoolLinkModeAttr, EthtoolLinkModeDuplex},
+    link_mode::{
+        EthtoolLinkModeAttr, EthtoolLinkModeControllerSubordinateCfg,
+        EthtoolLinkModeControllerSubordinateState, EthtoolLinkModeDuplex,
+        EthtoolLinkModeRateMatching,
+    },
     message::{EthtoolAttr, EthtoolCmd, EthtoolMessage},
     pause::{EthtoolPauseAttr, EthtoolPauseStatAttr},
     ring::EthtoolRingAttr,

@@ -13,7 +13,7 @@ use super::parse_and_round_trip;
 use crate::{
     EthtoolAttr, EthtoolBitset, EthtoolBitsetValue, EthtoolCmd,
     EthtoolHeaderAttr, EthtoolLinkModeAttr, EthtoolLinkModeDuplex,
-    EthtoolMessage,
+    EthtoolLinkModeRateMatching, EthtoolMessage,
 };
 
 #[test]
@@ -52,7 +52,9 @@ fn test_parsing_link_modes_virtio() {
                 EthtoolAttr::LinkMode(EthtoolLinkModeAttr::Duplex(
                     EthtoolLinkModeDuplex::Unknown
                 )),
-                EthtoolAttr::LinkMode(EthtoolLinkModeAttr::RateMatching(0)),
+                EthtoolAttr::LinkMode(EthtoolLinkModeAttr::RateMatching(
+                    EthtoolLinkModeRateMatching::None
+                )),
             ],
         }
     );
@@ -94,7 +96,9 @@ fn test_parsing_link_modes_veth() {
                 EthtoolAttr::LinkMode(EthtoolLinkModeAttr::Duplex(
                     EthtoolLinkModeDuplex::Full
                 )),
-                EthtoolAttr::LinkMode(EthtoolLinkModeAttr::RateMatching(0)),
+                EthtoolAttr::LinkMode(EthtoolLinkModeAttr::RateMatching(
+                    EthtoolLinkModeRateMatching::None
+                )),
             ],
         }
     );
