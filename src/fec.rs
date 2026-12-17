@@ -32,7 +32,7 @@ pub enum EthtoolFecAttr {
     Auto(bool),
     /// Active FEC mode
     Active(EthtoolFecMode),
-    Stats(Vec<EthtoolFecStat>),
+    Stats(Vec<EthtoolFecStatAttr>),
     Other(DefaultNla),
 }
 
@@ -98,7 +98,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for EthtoolFecAttr {
                     format!("invalid ETHTOOL_A_FEC_STATS {payload:?}");
                 for nla in NlasIterator::new(payload).context(&error_msg)? {
                     let parsed =
-                        EthtoolFecStat::parse(&nla).context(&error_msg)?;
+                        EthtoolFecStatAttr::parse(&nla).context(&error_msg)?;
                     stats.push(parsed);
                 }
                 Self::Stats(stats)
@@ -180,7 +180,7 @@ const ETHTOOL_A_FEC_STAT_CORR_BITS: u16 = 4;
 
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
-pub enum EthtoolFecStat {
+pub enum EthtoolFecStatAttr {
     /// Corrected blocks, total and per lane.
     Corrected(Vec<u64>),
     /// Uncorrectable blocks, total and per lane.
@@ -190,7 +190,7 @@ pub enum EthtoolFecStat {
     Other(DefaultNla),
 }
 
-impl Nla for EthtoolFecStat {
+impl Nla for EthtoolFecStatAttr {
     fn kind(&self) -> u16 {
         match self {
             Self::Corrected(_) => ETHTOOL_A_FEC_STAT_CORRECTED,
@@ -233,7 +233,7 @@ fn parse_u64_values(payload: &[u8]) -> Result<Vec<u64>, DecodeError> {
         .collect())
 }
 
-impl<'a> Parseable<NlaBuffer<'a>> for EthtoolFecStat {
+impl<'a> Parseable<NlaBuffer<'a>> for EthtoolFecStatAttr {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {

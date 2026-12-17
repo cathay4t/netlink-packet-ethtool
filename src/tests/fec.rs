@@ -14,7 +14,7 @@ use netlink_packet_core::{Nla, NLA_F_NESTED};
 use super::parse_and_round_trip;
 use crate::{
     EthtoolAttr, EthtoolBit, EthtoolBitset, EthtoolBitsetValue, EthtoolCmd,
-    EthtoolFecAttr, EthtoolFecMode, EthtoolFecStat, EthtoolHeaderAttr,
+    EthtoolFecAttr, EthtoolFecMode, EthtoolFecStatAttr, EthtoolHeaderAttr,
     EthtoolMessage,
 };
 
@@ -152,13 +152,13 @@ fn test_parsing_fec_stats_netdevsim() {
     // ETHTOOL_A_FEC_STAT_CORR_BITS with an empty payload. Followed by the
     // per lane stats histogram.
     assert_eq!(stats.len(), 6);
-    assert_eq!(stats[0], EthtoolFecStat::Corrected(vec![123]));
-    assert_eq!(stats[1], EthtoolFecStat::Uncorrected(vec![4]));
-    assert_eq!(stats[2], EthtoolFecStat::CorrectBits(vec![]));
+    assert_eq!(stats[0], EthtoolFecStatAttr::Corrected(vec![123]));
+    assert_eq!(stats[1], EthtoolFecStatAttr::Uncorrected(vec![4]));
+    assert_eq!(stats[2], EthtoolFecStatAttr::CorrectBits(vec![]));
     // ETHTOOL_A_FEC_STAT_HIST per lane histogram attributes
     for stat in &stats[3..] {
         match stat {
-            EthtoolFecStat::Other(nla) => {
+            EthtoolFecStatAttr::Other(nla) => {
                 assert_eq!(nla.kind(), 5 | NLA_F_NESTED)
             }
             other => panic!("Expected FEC stats hist, got {other:?}"),

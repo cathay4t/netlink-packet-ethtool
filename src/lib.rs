@@ -38,7 +38,7 @@ pub use self::{
     },
     eeprom::EthtoolModuleEEPROMAttr,
     feature::EthtoolFeatureAttr,
-    fec::{EthtoolFecAttr, EthtoolFecMode, EthtoolFecStat},
+    fec::{EthtoolFecAttr, EthtoolFecMode, EthtoolFecStatAttr},
     header::EthtoolHeaderAttr,
     link_mode::{EthtoolLinkModeAttr, EthtoolLinkModeDuplex},
     message::{EthtoolAttr, EthtoolCmd, EthtoolMessage},
