@@ -6,6 +6,10 @@ use netlink_packet_core::{
     NLA_F_NESTED,
 };
 
+use crate::header::append_zero_ended_string;
+
+const ETH_GSTRING_LEN: usize = 32;
+
 const ETHTOOL_A_BITSET_NOMASK: u16 = 1;
 const ETHTOOL_A_BITSET_SIZE: u16 = 2;
 const ETHTOOL_A_BITSET_BITS: u16 = 3;
@@ -24,7 +28,9 @@ pub struct EthtoolBit {
     pub index: u32,
     /// The optional bit name. `None` means the kernel omitted
     /// `ETHTOOL_A_BITSET_BIT_NAME`; `Some("")` preserves a present but empty
-    /// name.
+    /// name. Emitting fails if the name contains a NUL byte or is longer
+    /// than 32 bytes (`ETH_GSTRING_LEN`), as the kernel would silently
+    /// truncate or never match it.
     pub name: Option<String>,
     /// Whether the bit is set (`ETHTOOL_A_BITSET_BIT_VALUE`). Bits listed in
     /// [`EthtoolBitsetValue::BitsNoMask`] are set by definition, hence this
@@ -246,9 +252,8 @@ impl Nla for BitsetStr<'_> {
     }
 
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
-        out.extend_from_slice(self.1.as_bytes());
-        out.push(0);
-        Ok(())
+        // The kernel only matches names of up to ETH_GSTRING_LEN bytes.
+        append_zero_ended_string(out, self.1, ETH_GSTRING_LEN + 1, "bit name")
     }
 }
 
@@ -425,5 +430,28 @@ mod tests {
         ];
 
         assert!(EthtoolBitset::parse(&raw).is_err());
+    }
+
+    fn emit_bit_name(name: &str) -> Result<(), EncodeError> {
+        let bitset = EthtoolBitset::new(
+            1,
+            EthtoolBitsetValue::BitsNoMask(vec![EthtoolBit::new(
+                0,
+                Some(name.to_string()),
+                true,
+            )]),
+        );
+        bitset.emit(&mut Vec::new())
+    }
+
+    #[test]
+    fn bit_name_with_nul_byte_is_rejected() {
+        assert!(emit_bit_name("tx\0rx").is_err());
+    }
+
+    #[test]
+    fn bit_name_longer_than_eth_gstring_len_is_rejected() {
+        assert!(emit_bit_name(&"a".repeat(ETH_GSTRING_LEN)).is_ok());
+        assert!(emit_bit_name(&"a".repeat(ETH_GSTRING_LEN + 1)).is_err());
     }
 }

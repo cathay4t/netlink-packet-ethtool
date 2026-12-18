@@ -56,7 +56,12 @@ impl Nla for EthtoolHeaderAttr {
             Self::DevIndex(value) => append_u32(out, *value),
             Self::Flags(flags) => append_u32(out, flags.bits()),
             Self::DevName(s) => {
-                append_zero_ended_string(out, s, ALTIFNAMSIZ)?;
+                append_zero_ended_string(
+                    out,
+                    s,
+                    ALTIFNAMSIZ,
+                    "interface name",
+                )?;
             }
             Self::Other(ref attr) => attr.emit_value(out)?,
         }
@@ -89,21 +94,25 @@ impl<'a> Parseable<NlaBuffer<'a>> for EthtoolHeaderAttr {
     }
 }
 
-fn append_zero_ended_string(
+/// Append `src` with a trailing NUL, rejecting strings the kernel would
+/// silently truncate (interior NUL) or reject (`max_size` includes the NUL).
+/// `what` names the string in error messages.
+pub(crate) fn append_zero_ended_string(
     out: &mut EmitWriter<'_>,
     src: &str,
     max_size: usize,
+    what: &str,
 ) -> Result<(), EncodeError> {
     let bytes = src.as_bytes();
     if bytes.contains(&0) {
         return Err(EncodeError::new(
             EncodeErrorKind::InvalidValue,
-            "interface name contains a NUL byte",
+            format!("{what} {src:?} contains a NUL byte"),
         ));
     }
     if bytes.len() + 1 > max_size {
         return Err(EncodeError::too_large(format!(
-            "interface name is {} bytes, the maximum is {} bytes",
+            "{what} {src:?} is {} bytes, the maximum is {} bytes",
             bytes.len(),
             max_size - 1
         )));
