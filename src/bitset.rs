@@ -26,6 +26,9 @@ pub struct EthtoolBit {
     /// `ETHTOOL_A_BITSET_BIT_NAME`; `Some("")` preserves a present but empty
     /// name.
     pub name: Option<String>,
+    /// Whether the bit is set (`ETHTOOL_A_BITSET_BIT_VALUE`). Bits listed in
+    /// [`EthtoolBitsetValue::BitsNoMask`] are set by definition, hence this
+    /// is always `true` when parsed and bits with `false` are not emitted.
     pub value: bool,
 }
 
@@ -39,32 +42,36 @@ impl EthtoolBit {
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
 pub enum EthtoolBitsetValue {
-    /// Verbose (non compact) form: list of bits with names.
+    /// Verbose (bit-by-bit) value/mask pair: the listed bits are the mask
+    /// and [`EthtoolBit::value`] holds their values. When modifying a
+    /// bitmap, only the listed bits are changed.
     Bits(Vec<EthtoolBit>),
-    /// Compact form (`ETHTOOL_FLAG_COMPACT_BITSETS`): value bitmap words
-    /// and, unless `EthtoolBitset::nomask` is set, mask bitmap words.
+    /// Verbose (bit-by-bit) bitmap without mask
+    /// (`ETHTOOL_A_BITSET_NOMASK`): the listed bits are set and all other
+    /// bits are cleared.
+    BitsNoMask(Vec<EthtoolBit>),
+    /// Compact (`ETHTOOL_FLAG_COMPACT_BITSETS`) value/mask pair of bitmap
+    /// words. When modifying a bitmap, only the bits set in `mask` are
+    /// changed.
     Compact { value: Vec<u32>, mask: Vec<u32> },
+    /// Compact (`ETHTOOL_FLAG_COMPACT_BITSETS`) bitmap words without mask
+    /// (`ETHTOOL_A_BITSET_NOMASK`): the bits set in the bitmap are set and
+    /// all other bits are cleared.
+    CompactNoMask(Vec<u32>),
 }
 
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
 pub struct EthtoolBitset {
-    /// Whether `ETHTOOL_A_BITSET_NOMASK` flag was present, which means
-    /// this bitset has no mask.
-    pub nomask: bool,
     /// Number of bits in this bitset (`ETHTOOL_A_BITSET_SIZE`).
     pub size: u32,
     pub value: EthtoolBitsetValue,
 }
 
 impl EthtoolBitset {
-    /// Create a bitset with the given `nomask` flag, size in bits and value.
-    pub fn new(nomask: bool, size: u32, value: EthtoolBitsetValue) -> Self {
-        Self {
-            nomask,
-            size,
-            value,
-        }
+    /// Create a bitset with the given size in bits and value.
+    pub fn new(size: u32, value: EthtoolBitsetValue) -> Self {
+        Self { size, value }
     }
 
     pub(crate) fn parse(payload: &[u8]) -> Result<Self, DecodeError> {
@@ -99,15 +106,17 @@ impl EthtoolBitset {
             }
         }
         let value = match (bits, value) {
-            (Some(mut bits), _) => {
-                if nomask {
-                    // For bitsets without mask, only set bits are listed,
-                    // hence any listed bit is enabled.
-                    for bit in bits.iter_mut() {
-                        bit.value = true;
-                    }
+            (Some(mut bits), _) if nomask => {
+                // For bitsets without mask, only set bits are listed and
+                // the kernel ignores ETHTOOL_A_BITSET_BIT_VALUE.
+                for bit in bits.iter_mut() {
+                    bit.value = true;
                 }
-                EthtoolBitsetValue::Bits(bits)
+                EthtoolBitsetValue::BitsNoMask(bits)
+            }
+            (Some(bits), _) => EthtoolBitsetValue::Bits(bits),
+            (None, Some(value)) if nomask => {
+                EthtoolBitsetValue::CompactNoMask(value)
             }
             (None, Some(value)) => EthtoolBitsetValue::Compact {
                 value,
@@ -117,11 +126,7 @@ impl EthtoolBitset {
                 return Err("Invalid bitset: neither BITS nor VALUE".into())
             }
         };
-        Ok(Self {
-            nomask,
-            size,
-            value,
-        })
+        Ok(Self { size, value })
     }
 }
 
@@ -272,8 +277,11 @@ impl Nla for BitsetBitsNla<'_> {
     }
 
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
-        for bit in self.0 {
-            BitsetBitNla(bit, self.1).emit_nested(out)?;
+        let masked = self.1;
+        // Without mask, the kernel sets every listed bit, so unset bits must
+        // not be listed.
+        for bit in self.0.iter().filter(|bit| masked || bit.value) {
+            BitsetBitNla(bit, masked).emit_nested(out)?;
         }
         Ok(())
     }
@@ -281,20 +289,27 @@ impl Nla for BitsetBitsNla<'_> {
 
 impl Emitable for EthtoolBitset {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
-        if self.nomask {
+        if matches!(
+            self.value,
+            EthtoolBitsetValue::BitsNoMask(_)
+                | EthtoolBitsetValue::CompactNoMask(_)
+        ) {
             BitsetFlag(ETHTOOL_A_BITSET_NOMASK).emit_nested(out)?;
         }
         BitsetU32(ETHTOOL_A_BITSET_SIZE, self.size).emit_nested(out)?;
         match &self.value {
             EthtoolBitsetValue::Bits(bits) => {
-                BitsetBitsNla(bits, !self.nomask).emit_nested(out)?;
+                BitsetBitsNla(bits, true).emit_nested(out)?;
+            }
+            EthtoolBitsetValue::BitsNoMask(bits) => {
+                BitsetBitsNla(bits, false).emit_nested(out)?;
             }
             EthtoolBitsetValue::Compact { value, mask } => {
                 BitsetWords(ETHTOOL_A_BITSET_VALUE, value).emit_nested(out)?;
-                if !self.nomask {
-                    BitsetWords(ETHTOOL_A_BITSET_MASK, mask)
-                        .emit_nested(out)?;
-                }
+                BitsetWords(ETHTOOL_A_BITSET_MASK, mask).emit_nested(out)?;
+            }
+            EthtoolBitsetValue::CompactNoMask(value) => {
+                BitsetWords(ETHTOOL_A_BITSET_VALUE, value).emit_nested(out)?;
             }
         }
         Ok(())
@@ -314,9 +329,8 @@ mod tests {
     #[test]
     fn nameless_bit_round_trips_without_name_attribute() {
         let bitset = EthtoolBitset {
-            nomask: true,
             size: 2,
-            value: EthtoolBitsetValue::Bits(vec![EthtoolBit {
+            value: EthtoolBitsetValue::BitsNoMask(vec![EthtoolBit {
                 index: 1,
                 name: None,
                 value: true,
@@ -329,9 +343,8 @@ mod tests {
     #[test]
     fn empty_bit_name_round_trips_as_present_attribute() {
         let bitset = EthtoolBitset {
-            nomask: true,
             size: 2,
-            value: EthtoolBitsetValue::Bits(vec![EthtoolBit {
+            value: EthtoolBitsetValue::BitsNoMask(vec![EthtoolBit {
                 index: 1,
                 name: Some(String::new()),
                 value: true,
@@ -339,5 +352,27 @@ mod tests {
         };
 
         assert_eq!(round_trip(&bitset), bitset);
+    }
+
+    #[test]
+    fn unset_bits_are_not_emitted_without_mask() {
+        let bitset = EthtoolBitset::new(
+            3,
+            EthtoolBitsetValue::BitsNoMask(vec![
+                EthtoolBit::new(0, None, false),
+                EthtoolBit::new(1, None, true),
+                EthtoolBit::new(2, None, false),
+            ]),
+        );
+
+        assert_eq!(
+            round_trip(&bitset),
+            EthtoolBitset::new(
+                3,
+                EthtoolBitsetValue::BitsNoMask(vec![EthtoolBit::new(
+                    1, None, true
+                )]),
+            )
+        );
     }
 }

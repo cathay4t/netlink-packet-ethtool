@@ -48,7 +48,6 @@ fn test_parsing_features_compact_bitsets() {
     assert_eq!(
         msg.attrs[1],
         EthtoolAttr::Feature(EthtoolFeatureAttr::Hw(EthtoolBitset {
-            nomask: false,
             size: 64,
             value: EthtoolBitsetValue::Compact {
                 value: vec![2148125257, 169772544],
@@ -59,34 +58,24 @@ fn test_parsing_features_compact_bitsets() {
     assert_eq!(
         msg.attrs[2],
         EthtoolAttr::Feature(EthtoolFeatureAttr::Wanted(EthtoolBitset {
-            nomask: true,
             size: 64,
-            value: EthtoolBitsetValue::Compact {
-                value: vec![2147600969, 1867776],
-                mask: vec![],
-            },
+            value: EthtoolBitsetValue::CompactNoMask(vec![2147600969, 1867776]),
         }))
     );
     assert_eq!(
         msg.attrs[3],
         EthtoolAttr::Feature(EthtoolFeatureAttr::Active(EthtoolBitset {
-            nomask: true,
             size: 64,
-            value: EthtoolBitsetValue::Compact {
-                value: vec![2147601001, 68976640],
-                mask: vec![],
-            },
+            value: EthtoolBitsetValue::CompactNoMask(vec![
+                2147601001, 68976640
+            ]),
         }))
     );
     assert_eq!(
         msg.attrs[4],
         EthtoolAttr::Feature(EthtoolFeatureAttr::NoChange(EthtoolBitset {
-            nomask: true,
             size: 64,
-            value: EthtoolBitsetValue::Compact {
-                value: vec![1024, 0],
-                mask: vec![],
-            },
+            value: EthtoolBitsetValue::CompactNoMask(vec![1024, 0]),
         }))
     );
 }
@@ -391,11 +380,10 @@ fn test_parsing_features_string_bitsets() {
         EthtoolAttr::Feature(EthtoolFeatureAttr::Hw(bitset)) => bitset,
         other => panic!("Expected HW features, got {other:?}"),
     };
-    assert!(!hw.nomask);
     assert_eq!(hw.size, 64);
     let bits = match &hw.value {
         EthtoolBitsetValue::Bits(bits) => bits,
-        other => panic!("Expected verbose bitset, got {other:?}"),
+        other => panic!("Expected verbose bitset with mask, got {other:?}"),
     };
     assert_eq!(bits.len(), 64);
     assert_eq!(
@@ -422,11 +410,10 @@ fn test_parsing_features_string_bitsets() {
         EthtoolAttr::Feature(EthtoolFeatureAttr::Wanted(bitset)) => bitset,
         other => panic!("Expected wanted features, got {other:?}"),
     };
-    assert!(wanted.nomask);
     assert_eq!(wanted.size, 64);
     let bits = match &wanted.value {
-        EthtoolBitsetValue::Bits(bits) => bits,
-        other => panic!("Expected verbose bitset, got {other:?}"),
+        EthtoolBitsetValue::BitsNoMask(bits) => bits,
+        other => panic!("Expected verbose bitset without mask, got {other:?}"),
     };
     assert_eq!(bits.len(), 11);
     assert_eq!(
@@ -444,8 +431,9 @@ fn test_parsing_features_string_bitsets() {
     };
     assert_eq!(
         match &active.value {
-            EthtoolBitsetValue::Bits(bits) => bits.len(),
-            other => panic!("Expected verbose bitset, got {other:?}"),
+            EthtoolBitsetValue::BitsNoMask(bits) => bits.len(),
+            other =>
+                panic!("Expected verbose bitset without mask, got {other:?}"),
         },
         15
     );
@@ -456,7 +444,7 @@ fn test_parsing_features_string_bitsets() {
     };
     assert_eq!(
         nochange.value,
-        EthtoolBitsetValue::Bits(vec![EthtoolBit {
+        EthtoolBitsetValue::BitsNoMask(vec![EthtoolBit {
             index: 10,
             name: Some("vlan-challenged".to_string()),
             value: true,

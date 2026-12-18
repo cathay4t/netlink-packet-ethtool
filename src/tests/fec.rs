@@ -43,9 +43,8 @@ fn test_parsing_fec_netdevsim() {
                     EthtoolHeaderAttr::DevName("sim0".to_string()),
                 ])),
                 EthtoolAttr::Fec(EthtoolFecAttr::Modes(EthtoolBitset {
-                    nomask: true,
                     size: 125,
-                    value: EthtoolBitsetValue::Bits(vec![EthtoolBit {
+                    value: EthtoolBitsetValue::BitsNoMask(vec![EthtoolBit {
                         index: 50,
                         name: Some("RS".to_string()),
                         value: true,
@@ -84,9 +83,8 @@ fn test_parsing_fec_baser() {
                     EthtoolHeaderAttr::DevName("sim1".to_string()),
                 ])),
                 EthtoolAttr::Fec(EthtoolFecAttr::Modes(EthtoolBitset {
-                    nomask: true,
                     size: 125,
-                    value: EthtoolBitsetValue::Bits(vec![EthtoolBit {
+                    value: EthtoolBitsetValue::BitsNoMask(vec![EthtoolBit {
                         index: 51,
                         name: Some("BASER".to_string()),
                         value: true,

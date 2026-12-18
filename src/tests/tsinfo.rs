@@ -51,9 +51,8 @@ fn test_parsing_tsinfo_virtio() {
     assert_eq!(
         msg.attrs[1],
         EthtoolAttr::TsInfo(EthtoolTsInfoAttr::Timestamping(EthtoolBitset {
-            nomask: true,
             size: 19,
-            value: EthtoolBitsetValue::Bits(vec![
+            value: EthtoolBitsetValue::BitsNoMask(vec![
                 EthtoolBit {
                     index: 1,
                     name: Some("software-transmit".to_string()),
@@ -108,9 +107,8 @@ fn test_parsing_tsinfo_netdevsim() {
     assert_eq!(
         msg.attrs[1],
         EthtoolAttr::TsInfo(EthtoolTsInfoAttr::Timestamping(EthtoolBitset {
-            nomask: true,
             size: 19,
-            value: EthtoolBitsetValue::Bits(vec![
+            value: EthtoolBitsetValue::BitsNoMask(vec![
                 EthtoolBit {
                     index: 3,
                     name: Some("software-receive".to_string()),
