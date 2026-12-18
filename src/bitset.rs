@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 
-use log::warn;
 use netlink_packet_core::{
-    append_u32, parse_string, parse_u32, DecodeError, EmitWriter, Emitable,
-    EncodeError, ErrorContext, Nla, NlasIterator, NLA_F_NESTED,
+    append_u32, parse_string, parse_u32, DecodeError, DefaultNla, EmitWriter,
+    Emitable, EncodeError, ErrorContext, Nla, NlasIterator, Parseable,
+    NLA_F_NESTED,
 };
 
 const ETHTOOL_A_BITSET_NOMASK: u16 = 1;
@@ -30,12 +30,20 @@ pub struct EthtoolBit {
     /// [`EthtoolBitsetValue::BitsNoMask`] are set by definition, hence this
     /// is always `true` when parsed and bits with `false` are not emitted.
     pub value: bool,
+    /// Unknown `ETHTOOL_A_BITSET_BIT_*` attributes, emitted after the known
+    /// ones.
+    pub other_attrs: Vec<DefaultNla>,
 }
 
 impl EthtoolBit {
     /// Create a bit with the given index, optional name and value.
     pub fn new(index: u32, name: Option<String>, value: bool) -> Self {
-        Self { index, name, value }
+        Self {
+            index,
+            name,
+            value,
+            other_attrs: Vec::new(),
+        }
     }
 }
 
@@ -66,12 +74,18 @@ pub struct EthtoolBitset {
     /// Number of bits in this bitset (`ETHTOOL_A_BITSET_SIZE`).
     pub size: u32,
     pub value: EthtoolBitsetValue,
+    /// Unknown `ETHTOOL_A_BITSET_*` attributes, emitted after the known ones.
+    pub other_attrs: Vec<DefaultNla>,
 }
 
 impl EthtoolBitset {
     /// Create a bitset with the given size in bits and value.
     pub fn new(size: u32, value: EthtoolBitsetValue) -> Self {
-        Self { size, value }
+        Self {
+            size,
+            value,
+            other_attrs: Vec::new(),
+        }
     }
 
     pub(crate) fn parse(payload: &[u8]) -> Result<Self, DecodeError> {
@@ -80,6 +94,7 @@ impl EthtoolBitset {
         let mut bits = None;
         let mut value = None;
         let mut mask = None;
+        let mut other_attrs = Vec::new();
         let error_msg = "failed to parse bitset attributes";
         for nla in NlasIterator::new(payload).context(error_msg)? {
             match nla.kind_bare() {
@@ -97,12 +112,10 @@ impl EthtoolBitset {
                 ETHTOOL_A_BITSET_MASK => {
                     mask = Some(parse_u32_words(nla.value())?);
                 }
-                kind => {
-                    warn!(
-                        "Unknown ETHTOOL_A_BITSET_* attribute {kind} {:?}",
-                        nla.value()
-                    );
-                }
+                _ => other_attrs.push(
+                    DefaultNla::parse(&nla)
+                        .context("invalid NLA (unknown kind)")?,
+                ),
             }
         }
         let value = match (bits, value) {
@@ -126,7 +139,11 @@ impl EthtoolBitset {
                 return Err("Invalid bitset: neither BITS nor VALUE".into())
             }
         };
-        Ok(Self { size, value })
+        Ok(Self {
+            size,
+            value,
+            other_attrs,
+        })
     }
 }
 
@@ -138,11 +155,13 @@ fn parse_bits(raw: &[u8]) -> Result<Vec<EthtoolBit>, DecodeError> {
             ETHTOOL_A_BITSET_BITS_BIT => {
                 bits.push(parse_bit(bit_nla.value())?);
             }
+            // Like the kernel, reject anything else in this array of bits.
             kind => {
-                warn!(
-                    "Unknown ETHTOOL_A_BITSET_BITS attribute {kind} {:?}",
-                    bit_nla.value()
-                );
+                return Err(format!(
+                    "Invalid attribute {kind} in ETHTOOL_A_BITSET_BITS, only \
+                     ETHTOOL_A_BITSET_BITS_BIT is allowed"
+                )
+                .into());
             }
         }
     }
@@ -168,12 +187,10 @@ fn parse_bit(raw: &[u8]) -> Result<EthtoolBit, DecodeError> {
                 );
             }
             ETHTOOL_A_BITSET_BIT_VALUE => bit.value = true,
-            kind => {
-                warn!(
-                    "Unknown ETHTOOL_A_BITSET_BITS_BIT attribute {kind} {:?}",
-                    nla.value()
-                );
-            }
+            _ => bit.other_attrs.push(
+                DefaultNla::parse(&nla)
+                    .context("invalid NLA (unknown kind)")?,
+            ),
         }
     }
     if !index_found {
@@ -265,7 +282,7 @@ impl Nla for BitsetBitNla<'_> {
         if self.1 && self.0.value {
             BitsetFlag(ETHTOOL_A_BITSET_BIT_VALUE).emit_nested(out)?;
         }
-        Ok(())
+        self.0.other_attrs.emit_nested(out)
     }
 }
 
@@ -312,7 +329,7 @@ impl Emitable for EthtoolBitset {
                 BitsetWords(ETHTOOL_A_BITSET_VALUE, value).emit_nested(out)?;
             }
         }
-        Ok(())
+        self.other_attrs.emit_nested(out)
     }
 }
 
@@ -328,28 +345,26 @@ mod tests {
 
     #[test]
     fn nameless_bit_round_trips_without_name_attribute() {
-        let bitset = EthtoolBitset {
-            size: 2,
-            value: EthtoolBitsetValue::BitsNoMask(vec![EthtoolBit {
-                index: 1,
-                name: None,
-                value: true,
-            }]),
-        };
+        let bitset = EthtoolBitset::new(
+            2,
+            EthtoolBitsetValue::BitsNoMask(vec![EthtoolBit::new(
+                1, None, true,
+            )]),
+        );
 
         assert_eq!(round_trip(&bitset), bitset);
     }
 
     #[test]
     fn empty_bit_name_round_trips_as_present_attribute() {
-        let bitset = EthtoolBitset {
-            size: 2,
-            value: EthtoolBitsetValue::BitsNoMask(vec![EthtoolBit {
-                index: 1,
-                name: Some(String::new()),
-                value: true,
-            }]),
-        };
+        let bitset = EthtoolBitset::new(
+            2,
+            EthtoolBitsetValue::BitsNoMask(vec![EthtoolBit::new(
+                1,
+                Some(String::new()),
+                true,
+            )]),
+        );
 
         assert_eq!(round_trip(&bitset), bitset);
     }
@@ -374,5 +389,41 @@ mod tests {
                 )]),
             )
         );
+    }
+
+    #[test]
+    fn unknown_attributes_round_trip() {
+        let raw = [
+            8, 0, 2, 0, 2, 0, 0, 0, // ETHTOOL_A_BITSET_SIZE
+            28, 0, 3, 0x80, // ETHTOOL_A_BITSET_BITS
+            24, 0, 1, 0x80, // ETHTOOL_A_BITSET_BITS_BIT
+            8, 0, 1, 0, 1, 0, 0, 0, // ETHTOOL_A_BITSET_BIT_INDEX
+            4, 0, 3, 0, // ETHTOOL_A_BITSET_BIT_VALUE
+            8, 0, 9, 0, 42, 0, 0, 0, // Unknown bit attribute
+            8, 0, 9, 0, 7, 0, 0, 0, // Unknown bitset attribute
+        ];
+        let mut bit = EthtoolBit::new(1, None, true);
+        bit.other_attrs = vec![DefaultNla::new(9, vec![42, 0, 0, 0])];
+        let mut expected =
+            EthtoolBitset::new(2, EthtoolBitsetValue::Bits(vec![bit]));
+        expected.other_attrs = vec![DefaultNla::new(9, vec![7, 0, 0, 0])];
+
+        let bitset = EthtoolBitset::parse(&raw).unwrap();
+        assert_eq!(bitset, expected);
+
+        let mut buffer = Vec::new();
+        bitset.emit(&mut buffer).unwrap();
+        assert_eq!(buffer, raw);
+    }
+
+    #[test]
+    fn non_bit_attribute_in_bits_is_rejected() {
+        let raw = [
+            8, 0, 2, 0, 2, 0, 0, 0, // ETHTOOL_A_BITSET_SIZE
+            12, 0, 3, 0x80, // ETHTOOL_A_BITSET_BITS
+            8, 0, 2, 0, 1, 0, 0, 0, // Not ETHTOOL_A_BITSET_BITS_BIT
+        ];
+
+        assert!(EthtoolBitset::parse(&raw).is_err());
     }
 }

@@ -57,18 +57,22 @@ fn test_parsing_tsinfo_virtio() {
                     index: 1,
                     name: Some("software-transmit".to_string()),
                     value: true,
+                    other_attrs: vec![],
                 },
                 EthtoolBit {
                     index: 3,
                     name: Some("software-receive".to_string()),
                     value: true,
+                    other_attrs: vec![],
                 },
                 EthtoolBit {
                     index: 4,
                     name: Some("software-system-clock".to_string()),
                     value: true,
+                    other_attrs: vec![],
                 },
             ]),
+            other_attrs: vec![],
         }))
     );
 }
@@ -113,13 +117,16 @@ fn test_parsing_tsinfo_netdevsim() {
                     index: 3,
                     name: Some("software-receive".to_string()),
                     value: true,
+                    other_attrs: vec![],
                 },
                 EthtoolBit {
                     index: 4,
                     name: Some("software-system-clock".to_string()),
                     value: true,
+                    other_attrs: vec![],
                 },
             ]),
+            other_attrs: vec![],
         }))
     );
     assert_eq!(

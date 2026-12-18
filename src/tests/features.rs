@@ -53,6 +53,7 @@ fn test_parsing_features_compact_bitsets() {
                 value: vec![2148125257, 169772544],
                 mask: vec![4294967295, 4294967295],
             },
+            other_attrs: vec![],
         }))
     );
     assert_eq!(
@@ -60,6 +61,7 @@ fn test_parsing_features_compact_bitsets() {
         EthtoolAttr::Feature(EthtoolFeatureAttr::Wanted(EthtoolBitset {
             size: 64,
             value: EthtoolBitsetValue::CompactNoMask(vec![2147600969, 1867776]),
+            other_attrs: vec![],
         }))
     );
     assert_eq!(
@@ -69,6 +71,7 @@ fn test_parsing_features_compact_bitsets() {
             value: EthtoolBitsetValue::CompactNoMask(vec![
                 2147601001, 68976640
             ]),
+            other_attrs: vec![],
         }))
     );
     assert_eq!(
@@ -76,6 +79,7 @@ fn test_parsing_features_compact_bitsets() {
         EthtoolAttr::Feature(EthtoolFeatureAttr::NoChange(EthtoolBitset {
             size: 64,
             value: EthtoolBitsetValue::CompactNoMask(vec![1024, 0]),
+            other_attrs: vec![],
         }))
     );
 }
@@ -392,6 +396,7 @@ fn test_parsing_features_string_bitsets() {
             index: 0,
             name: Some("tx-scatter-gather".to_string()),
             value: true,
+            other_attrs: vec![],
         }
     );
     // Kernel emits bits with empty name for features without a name,
@@ -402,6 +407,7 @@ fn test_parsing_features_string_bitsets() {
             index: 2,
             name: Some(String::new()),
             value: false,
+            other_attrs: vec![],
         }
     );
     assert!(bits.iter().any(|bit| bit.name.as_deref() == Some("")));
@@ -422,6 +428,7 @@ fn test_parsing_features_string_bitsets() {
             index: 0,
             name: Some("tx-scatter-gather".to_string()),
             value: true,
+            other_attrs: vec![],
         }
     );
 
@@ -448,6 +455,7 @@ fn test_parsing_features_string_bitsets() {
             index: 10,
             name: Some("vlan-challenged".to_string()),
             value: true,
+            other_attrs: vec![],
         }])
     );
 }
