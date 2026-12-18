@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 
 use netlink_packet_core::{
-    DecodeError, EmitWriter, Emitable, EncodeError, Nla, ParseableParametrized,
+    DecodeError, DefaultNla, EmitWriter, Emitable, EncodeError, ErrorContext,
+    Nla, NlasIterator, Parseable, ParseableParametrized,
 };
 use netlink_packet_generic::{GenlFamily, GenlHeader};
 
@@ -63,6 +64,11 @@ pub enum EthtoolCmd {
     ChannelSet,
     ModuleEepromGet,
     ModuleEepromGetReply,
+    /// Command unknown to this crate, e.g. a notification. Parsed values
+    /// are in the kernel to user space command namespace, which overlaps
+    /// with the user to kernel space one. Its attributes are held as
+    /// [`EthtoolAttr::Other`].
+    Other(u8),
 }
 
 impl From<EthtoolCmd> for u8 {
@@ -90,6 +96,7 @@ impl From<EthtoolCmd> for u8 {
             EthtoolCmd::ModuleEepromGetReply => {
                 ETHTOOL_MSG_MODULE_EEPROM_GET_REPLY
             }
+            EthtoolCmd::Other(cmd) => cmd,
         }
     }
 }
@@ -106,6 +113,8 @@ pub enum EthtoolAttr {
     Fec(EthtoolFecAttr),
     Channel(EthtoolChannelAttr),
     ModuleEeprom(EthtoolModuleEepromAttr),
+    /// Attribute of an [`EthtoolCmd::Other`] message.
+    Other(DefaultNla),
 }
 
 impl Nla for EthtoolAttr {
@@ -120,6 +129,7 @@ impl Nla for EthtoolAttr {
             Self::Fec(attr) => attr.kind(),
             Self::Channel(attr) => attr.kind(),
             Self::ModuleEeprom(attr) => attr.kind(),
+            Self::Other(attr) => attr.kind(),
         }
     }
 
@@ -134,6 +144,7 @@ impl Nla for EthtoolAttr {
             Self::Fec(attr) => attr.emit_value(out),
             Self::Channel(attr) => attr.emit_value(out),
             Self::ModuleEeprom(attr) => attr.emit_value(out),
+            Self::Other(attr) => attr.emit_value(out),
         }
     }
 }
@@ -213,11 +224,20 @@ impl ParseableParametrized<[u8], GenlHeader> for EthtoolMessage {
                 cmd: EthtoolCmd::ModuleEepromGetReply,
                 attrs: parse_module_eeprom_attrs(buffer)?,
             },
-            cmd => {
-                return Err(DecodeError::from(format!(
-                    "Unsupported ethtool reply command: {cmd}"
-                )))
-            }
+            cmd => Self {
+                cmd: EthtoolCmd::Other(cmd),
+                attrs: parse_other_attrs(buffer)?,
+            },
         })
     }
+}
+
+fn parse_other_attrs(buffer: &[u8]) -> Result<Vec<EthtoolAttr>, DecodeError> {
+    let mut attrs = Vec::new();
+    let error_msg = "Failed to parse ethtool message attributes";
+    for nla in NlasIterator::new(buffer).context(error_msg)? {
+        let parsed = DefaultNla::parse(&nla).context(error_msg)?;
+        attrs.push(EthtoolAttr::Other(parsed));
+    }
+    Ok(attrs)
 }

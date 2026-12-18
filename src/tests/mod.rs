@@ -9,10 +9,12 @@ mod pause;
 mod rings;
 mod tsinfo;
 
-use netlink_packet_core::{Emitable, ParseableParametrized};
+use netlink_packet_core::{
+    DefaultNla, Emitable, ParseableParametrized, NLA_F_NESTED,
+};
 use netlink_packet_generic::GenlHeader;
 
-use crate::EthtoolMessage;
+use crate::{EthtoolAttr, EthtoolCmd, EthtoolMessage};
 
 /// Parse a captured generic netlink payload (starting at the generic netlink
 /// header, the 16 bytes netlink header having been stripped) and verify it
@@ -25,4 +27,26 @@ fn parse_and_round_trip(raw: &[u8]) -> EthtoolMessage {
     msg.emit(&mut buffer).unwrap();
     assert_eq!(buffer, raw);
     msg
+}
+
+#[test]
+fn unknown_command_round_trip() {
+    // ETHTOOL_MSG_LINKMODES_NTF with a header holding DEV_INDEX 2
+    let raw = [
+        0x05, 0x01, 0x00, 0x00, // cmd 5, version 1
+        0x0c, 0x00, 0x01, 0x80, // ETHTOOL_A_LINKMODES_HEADER, nested
+        0x08, 0x00, 0x01, 0x00, // ETHTOOL_A_HEADER_DEV_INDEX
+        0x02, 0x00, 0x00, 0x00, // 2
+    ];
+
+    let msg = parse_and_round_trip(&raw);
+
+    assert_eq!(msg.cmd, EthtoolCmd::Other(5));
+    assert_eq!(
+        msg.attrs,
+        vec![EthtoolAttr::Other(DefaultNla::new(
+            1 | NLA_F_NESTED,
+            raw[8..].to_vec()
+        ))]
+    );
 }
