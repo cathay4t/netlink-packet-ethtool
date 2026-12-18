@@ -393,7 +393,7 @@ fn test_parsing_features_string_bitsets() {
     assert_eq!(
         bits[0],
         EthtoolBit {
-            index: 0,
+            index: Some(0),
             name: Some("tx-scatter-gather".to_string()),
             value: true,
             other_attrs: vec![],
@@ -404,7 +404,7 @@ fn test_parsing_features_string_bitsets() {
     assert_eq!(
         bits[2],
         EthtoolBit {
-            index: 2,
+            index: Some(2),
             name: Some(String::new()),
             value: false,
             other_attrs: vec![],
@@ -425,7 +425,7 @@ fn test_parsing_features_string_bitsets() {
     assert_eq!(
         bits[0],
         EthtoolBit {
-            index: 0,
+            index: Some(0),
             name: Some("tx-scatter-gather".to_string()),
             value: true,
             other_attrs: vec![],
@@ -452,7 +452,7 @@ fn test_parsing_features_string_bitsets() {
     assert_eq!(
         nochange.value,
         EthtoolBitsetValue::BitsNoMask(vec![EthtoolBit {
-            index: 10,
+            index: Some(10),
             name: Some("vlan-challenged".to_string()),
             value: true,
             other_attrs: vec![],

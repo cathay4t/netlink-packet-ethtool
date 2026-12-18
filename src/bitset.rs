@@ -2,8 +2,8 @@
 
 use netlink_packet_core::{
     append_u32, parse_string, parse_u32, DecodeError, DefaultNla, EmitWriter,
-    Emitable, EncodeError, ErrorContext, Nla, NlasIterator, Parseable,
-    NLA_F_NESTED,
+    Emitable, EncodeError, EncodeErrorKind, ErrorContext, Nla, NlasIterator,
+    Parseable, NLA_F_NESTED,
 };
 
 use crate::header::append_zero_ended_string;
@@ -25,7 +25,11 @@ const ETHTOOL_A_BITSET_BIT_VALUE: u16 = 3;
 #[derive(Debug, PartialEq, Eq, Clone, Default)]
 #[non_exhaustive]
 pub struct EthtoolBit {
-    pub index: u32,
+    /// The bit index (`ETHTOOL_A_BITSET_BIT_INDEX`). The kernel always
+    /// includes it in replies, while requests may identify a bit by its
+    /// name only, see [`EthtoolBit::named`]. A bit needs an index, a name or
+    /// both; if both are set, the kernel requires them to match.
+    pub index: Option<u32>,
     /// The optional bit name. `None` means the kernel omitted
     /// `ETHTOOL_A_BITSET_BIT_NAME`; `Some("")` preserves a present but empty
     /// name. Emitting fails if the name contains a NUL byte or is longer
@@ -45,8 +49,19 @@ impl EthtoolBit {
     /// Create a bit with the given index, optional name and value.
     pub fn new(index: u32, name: Option<String>, value: bool) -> Self {
         Self {
-            index,
+            index: Some(index),
             name,
+            value,
+            other_attrs: Vec::new(),
+        }
+    }
+
+    /// Create a bit identified by its name only, the kernel looks up the
+    /// index.
+    pub fn named(name: impl Into<String>, value: bool) -> Self {
+        Self {
+            index: None,
+            name: Some(name.into()),
             value,
             other_attrs: Vec::new(),
         }
@@ -77,7 +92,10 @@ pub enum EthtoolBitsetValue {
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
 pub struct EthtoolBitset {
-    /// Number of bits in this bitset (`ETHTOOL_A_BITSET_SIZE`).
+    /// Number of bits in this bitset (`ETHTOOL_A_BITSET_SIZE`). The kernel
+    /// ignores it in requests listing bits ([`EthtoolBitsetValue::Bits`] and
+    /// [`EthtoolBitsetValue::BitsNoMask`]), e.g. bits created by
+    /// [`EthtoolBit::named`].
     pub size: u32,
     pub value: EthtoolBitsetValue,
     /// Unknown `ETHTOOL_A_BITSET_*` attributes, emitted after the known ones.
@@ -177,14 +195,14 @@ fn parse_bits(raw: &[u8]) -> Result<Vec<EthtoolBit>, DecodeError> {
 fn parse_bit(raw: &[u8]) -> Result<EthtoolBit, DecodeError> {
     let error_msg = "Failed to parse ETHTOOL_A_BITSET_BITS_BIT attributes";
     let mut bit = EthtoolBit::default();
-    let mut index_found = false;
     for nla in NlasIterator::new(raw).context(error_msg)? {
         let payload = nla.value();
         match nla.kind_bare() {
             ETHTOOL_A_BITSET_BIT_INDEX => {
-                bit.index = parse_u32(payload)
-                    .context("Invalid ETHTOOL_A_BITSET_BIT_INDEX value")?;
-                index_found = true;
+                bit.index = Some(
+                    parse_u32(payload)
+                        .context("Invalid ETHTOOL_A_BITSET_BIT_INDEX value")?,
+                );
             }
             ETHTOOL_A_BITSET_BIT_NAME => {
                 bit.name = Some(
@@ -199,8 +217,10 @@ fn parse_bit(raw: &[u8]) -> Result<EthtoolBit, DecodeError> {
             ),
         }
     }
-    if !index_found {
-        return Err("Missing ETHTOOL_A_BITSET_BIT_INDEX".into());
+    if bit.index.is_none() && bit.name.is_none() {
+        return Err("Invalid ETHTOOL_A_BITSET_BITS_BIT: neither \
+                    ETHTOOL_A_BITSET_BIT_INDEX nor ETHTOOL_A_BITSET_BIT_NAME"
+            .into());
     }
     Ok(bit)
 }
@@ -280,7 +300,15 @@ impl Nla for BitsetBitNla<'_> {
     }
 
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
-        BitsetU32(ETHTOOL_A_BITSET_BIT_INDEX, self.0.index).emit_nested(out)?;
+        if self.0.index.is_none() && self.0.name.is_none() {
+            return Err(EncodeError::new(
+                EncodeErrorKind::InvalidValue,
+                "bit has neither index nor name",
+            ));
+        }
+        if let Some(index) = self.0.index {
+            BitsetU32(ETHTOOL_A_BITSET_BIT_INDEX, index).emit_nested(out)?;
+        }
         if let Some(name) = self.0.name.as_deref() {
             BitsetStr(ETHTOOL_A_BITSET_BIT_NAME, name).emit_nested(out)?;
         }
@@ -453,5 +481,32 @@ mod tests {
     fn bit_name_longer_than_eth_gstring_len_is_rejected() {
         assert!(emit_bit_name(&"a".repeat(ETH_GSTRING_LEN)).is_ok());
         assert!(emit_bit_name(&"a".repeat(ETH_GSTRING_LEN + 1)).is_err());
+    }
+
+    #[test]
+    fn name_only_bit_round_trips_without_index() {
+        let bitset = EthtoolBitset::new(
+            0,
+            EthtoolBitsetValue::Bits(vec![EthtoolBit::named("rx-gro", false)]),
+        );
+
+        assert_eq!(round_trip(&bitset), bitset);
+    }
+
+    #[test]
+    fn bit_without_index_and_name_is_rejected() {
+        let bitset = EthtoolBitset::new(
+            1,
+            EthtoolBitsetValue::Bits(vec![EthtoolBit::default()]),
+        );
+        assert!(bitset.emit(&mut Vec::new()).is_err());
+
+        let raw = [
+            8, 0, 2, 0, 1, 0, 0, 0, // ETHTOOL_A_BITSET_SIZE
+            12, 0, 3, 0x80, // ETHTOOL_A_BITSET_BITS
+            8, 0, 1, 0x80, // ETHTOOL_A_BITSET_BITS_BIT
+            4, 0, 3, 0, // ETHTOOL_A_BITSET_BIT_VALUE
+        ];
+        assert!(EthtoolBitset::parse(&raw).is_err());
     }
 }

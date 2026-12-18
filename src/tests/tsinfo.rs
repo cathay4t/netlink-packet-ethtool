@@ -54,19 +54,19 @@ fn test_parsing_tsinfo_virtio() {
             size: 19,
             value: EthtoolBitsetValue::BitsNoMask(vec![
                 EthtoolBit {
-                    index: 1,
+                    index: Some(1),
                     name: Some("software-transmit".to_string()),
                     value: true,
                     other_attrs: vec![],
                 },
                 EthtoolBit {
-                    index: 3,
+                    index: Some(3),
                     name: Some("software-receive".to_string()),
                     value: true,
                     other_attrs: vec![],
                 },
                 EthtoolBit {
-                    index: 4,
+                    index: Some(4),
                     name: Some("software-system-clock".to_string()),
                     value: true,
                     other_attrs: vec![],
@@ -114,13 +114,13 @@ fn test_parsing_tsinfo_netdevsim() {
             size: 19,
             value: EthtoolBitsetValue::BitsNoMask(vec![
                 EthtoolBit {
-                    index: 3,
+                    index: Some(3),
                     name: Some("software-receive".to_string()),
                     value: true,
                     other_attrs: vec![],
                 },
                 EthtoolBit {
-                    index: 4,
+                    index: Some(4),
                     name: Some("software-system-clock".to_string()),
                     value: true,
                     other_attrs: vec![],
