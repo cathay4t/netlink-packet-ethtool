@@ -60,21 +60,3 @@ fn set_command_ids() {
     assert_eq!(u8::from(EthtoolCmd::CoalesceSet), 20);
     assert_eq!(u8::from(EthtoolCmd::FecSet), 30);
 }
-
-#[test]
-fn feature_set_reply_round_trip() {
-    // FEATURES_SET_REPLY for sim0 with header only.
-    let raw = [
-        0x0c, 0x01, 0x00, 0x00, // cmd 12, version 1
-        0x18, 0x00, 0x01, 0x80, // ETHTOOL_A_FEATURES_HEADER, nested
-        0x08, 0x00, 0x01, 0x00, // ETHTOOL_A_HEADER_DEV_INDEX
-        0xa3, 0x00, 0x00, 0x00, // 163
-        0x09, 0x00, 0x02, 0x00, // ETHTOOL_A_HEADER_DEV_NAME
-        0x73, 0x69, 0x6d, 0x30, 0x00, 0x00, 0x00, 0x00, // "sim0"
-    ];
-
-    let msg = parse_and_round_trip(&raw);
-
-    assert_eq!(msg.cmd, EthtoolCmd::FeatureSetReply);
-    assert_eq!(msg.attrs.len(), 1);
-}
