@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+### New features
+
+- Add `FeatureSet`, `RingSet`, `CoalesceSet`, `LinkModeSet`, and `FecSet`
+  command types, and parse `FEATURES_SET_REPLY` with the feature
+  attribute parser.
+
 ## [1.0.0-rc1] - 2026-12-17
 
 ### New features
