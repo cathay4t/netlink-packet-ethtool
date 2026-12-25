@@ -12,7 +12,7 @@
 use super::parse_and_round_trip;
 use crate::{
     EthtoolAttr, EthtoolBit, EthtoolBitset, EthtoolBitsetValue, EthtoolCmd,
-    EthtoolFeatureAttr, EthtoolHeaderAttr,
+    EthtoolFeatureAttr, EthtoolHeaderAttr, EthtoolMessage,
 };
 
 #[test]
@@ -49,6 +49,83 @@ fn test_parsing_features_set_reply() {
         msg.attrs[2],
         EthtoolAttr::Feature(EthtoolFeatureAttr::Active(_))
     ));
+}
+
+#[test]
+fn test_parsing_features_notify() {
+    // Notification emitted by `ethtool -K eni1np1
+    // tx-checksum-ip-generic on`, captured from the ethtool monitor
+    // multicast group on Linux 7.3.
+    let raw: Vec<u8> = vec![
+        0x0d, 0x01, 0x00, 0x00, 0x18, 0x00, 0x01, 0x80, 0x08, 0x00, 0x01, 0x00,
+        0xa4, 0x01, 0x00, 0x00, 0x0c, 0x00, 0x02, 0x00, 0x65, 0x6e, 0x69, 0x31,
+        0x6e, 0x70, 0x31, 0x00, 0x24, 0x00, 0x02, 0x80, 0x08, 0x00, 0x02, 0x00,
+        0x40, 0x00, 0x00, 0x00, 0x0c, 0x00, 0x04, 0x00, 0x49, 0xca, 0x09, 0x80,
+        0x00, 0x86, 0x1e, 0x0a, 0x0c, 0x00, 0x05, 0x00, 0xff, 0xff, 0xff, 0xff,
+        0xff, 0xff, 0xff, 0xff, 0x1c, 0x00, 0x03, 0x80, 0x04, 0x00, 0x01, 0x00,
+        0x08, 0x00, 0x02, 0x00, 0x40, 0x00, 0x00, 0x00, 0x0c, 0x00, 0x04, 0x00,
+        0x49, 0xca, 0x01, 0x80, 0x00, 0x80, 0x1c, 0x00, 0x1c, 0x00, 0x04, 0x80,
+        0x04, 0x00, 0x01, 0x00, 0x08, 0x00, 0x02, 0x00, 0x40, 0x00, 0x00, 0x00,
+        0x0c, 0x00, 0x04, 0x00, 0x69, 0xca, 0x01, 0x80, 0x00, 0x80, 0x1c, 0x04,
+        0x1c, 0x00, 0x05, 0x80, 0x04, 0x00, 0x01, 0x00, 0x08, 0x00, 0x02, 0x00,
+        0x40, 0x00, 0x00, 0x00, 0x0c, 0x00, 0x04, 0x00, 0x00, 0x04, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00,
+    ];
+
+    let msg = parse_and_round_trip(&raw);
+
+    assert_eq!(msg.cmd, EthtoolCmd::FeatureNotify);
+    assert_eq!(u8::from(msg.cmd), 0x0d);
+    assert_eq!(
+        msg,
+        EthtoolMessage {
+            cmd: EthtoolCmd::FeatureNotify,
+            attrs: vec![
+                EthtoolAttr::Feature(EthtoolFeatureAttr::Header(vec![
+                    EthtoolHeaderAttr::DevIndex(420),
+                    EthtoolHeaderAttr::DevName("eni1np1".to_string()),
+                ])),
+                EthtoolAttr::Feature(EthtoolFeatureAttr::Hw(EthtoolBitset {
+                    size: 64,
+                    value: EthtoolBitsetValue::Compact {
+                        value: vec![2148125257, 169772544],
+                        mask: Some(vec![4294967295, 4294967295]),
+                    },
+                    other_attrs: vec![],
+                })),
+                EthtoolAttr::Feature(EthtoolFeatureAttr::Wanted(
+                    EthtoolBitset {
+                        size: 64,
+                        value: EthtoolBitsetValue::Compact {
+                            value: vec![2147600969, 1867776],
+                            mask: None,
+                        },
+                        other_attrs: vec![],
+                    }
+                )),
+                EthtoolAttr::Feature(EthtoolFeatureAttr::Active(
+                    EthtoolBitset {
+                        size: 64,
+                        value: EthtoolBitsetValue::Compact {
+                            value: vec![2147601001, 68976640],
+                            mask: None,
+                        },
+                        other_attrs: vec![],
+                    }
+                )),
+                EthtoolAttr::Feature(EthtoolFeatureAttr::NoChange(
+                    EthtoolBitset {
+                        size: 64,
+                        value: EthtoolBitsetValue::Compact {
+                            value: vec![1024, 0],
+                            mask: None,
+                        },
+                        other_attrs: vec![],
+                    }
+                )),
+            ],
+        }
+    );
 }
 
 #[test]

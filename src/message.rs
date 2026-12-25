@@ -29,6 +29,7 @@ const ETHTOOL_MSG_FEATURES_GET_REPLY: u8 = 11;
 /// The kernel uses the same numeric value for `FEATURES_SET_REPLY` and
 /// `FEATURES_SET`.
 const ETHTOOL_MSG_FEATURES_SET_REPLY: u8 = 12;
+const ETHTOOL_MSG_FEATURES_NTF: u8 = 13;
 const ETHTOOL_MSG_LINKMODES_GET: u8 = 4;
 /// The kernel uses the same numeric value for `LINKMODES_GET_REPLY` and
 /// `LINKMODES_SET`.
@@ -63,6 +64,7 @@ pub enum EthtoolCmd {
     FeatureGetReply,
     FeatureSet,
     FeatureSetReply,
+    FeatureNotify,
     LinkModeGet,
     LinkModeGetReply,
     LinkModeSet,
@@ -101,6 +103,7 @@ impl From<EthtoolCmd> for u8 {
             EthtoolCmd::FeatureGetReply => ETHTOOL_MSG_FEATURES_GET_REPLY,
             EthtoolCmd::FeatureSet => ETHTOOL_MSG_FEATURES_SET,
             EthtoolCmd::FeatureSetReply => ETHTOOL_MSG_FEATURES_SET_REPLY,
+            EthtoolCmd::FeatureNotify => ETHTOOL_MSG_FEATURES_NTF,
             EthtoolCmd::LinkModeGet => ETHTOOL_MSG_LINKMODES_GET,
             EthtoolCmd::LinkModeGetReply => ETHTOOL_MSG_LINKMODES_GET_REPLY,
             EthtoolCmd::LinkModeSet => ETHTOOL_MSG_LINKMODES_SET,
@@ -226,6 +229,10 @@ impl ParseableParametrized<[u8], GenlHeader> for EthtoolMessage {
             },
             ETHTOOL_MSG_FEATURES_SET_REPLY => Self {
                 cmd: EthtoolCmd::FeatureSetReply,
+                attrs: parse_feature_attrs(buffer)?,
+            },
+            ETHTOOL_MSG_FEATURES_NTF => Self {
+                cmd: EthtoolCmd::FeatureNotify,
                 attrs: parse_feature_attrs(buffer)?,
             },
             ETHTOOL_MSG_LINKMODES_GET_REPLY => Self {
