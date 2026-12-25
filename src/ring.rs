@@ -21,6 +21,11 @@ const ETHTOOL_A_RINGS_RX_BUF_LEN: u16 = 10;
 const ETHTOOL_A_RINGS_TCP_DATA_SPLIT: u16 = 11;
 const ETHTOOL_A_RINGS_CQE_SIZE: u16 = 12;
 const ETHTOOL_A_RINGS_TX_PUSH: u16 = 13;
+const ETHTOOL_A_RINGS_RX_PUSH: u16 = 14;
+const ETHTOOL_A_RINGS_TX_PUSH_BUF_LEN: u16 = 15;
+const ETHTOOL_A_RINGS_TX_PUSH_BUF_LEN_MAX: u16 = 16;
+const ETHTOOL_A_RINGS_HDS_THRESH: u16 = 17;
+const ETHTOOL_A_RINGS_HDS_THRESH_MAX: u16 = 18;
 
 const ETHTOOL_TCP_DATA_SPLIT_UNKNOWN: u8 = 0;
 const ETHTOOL_TCP_DATA_SPLIT_DISABLED: u8 = 1;
@@ -75,6 +80,11 @@ pub enum EthtoolRingAttr {
     TcpDataSplit(EthtoolTcpDataSplit),
     CqeSize(u32),
     TxPush(bool),
+    RxPush(bool),
+    TxPushBufLen(u32),
+    TxPushBufLenMax(u32),
+    HdsThresh(u32),
+    HdsThreshMax(u32),
     Other(DefaultNla),
 }
 
@@ -94,6 +104,11 @@ impl Nla for EthtoolRingAttr {
             Self::TcpDataSplit(_) => ETHTOOL_A_RINGS_TCP_DATA_SPLIT,
             Self::CqeSize(_) => ETHTOOL_A_RINGS_CQE_SIZE,
             Self::TxPush(_) => ETHTOOL_A_RINGS_TX_PUSH,
+            Self::RxPush(_) => ETHTOOL_A_RINGS_RX_PUSH,
+            Self::TxPushBufLen(_) => ETHTOOL_A_RINGS_TX_PUSH_BUF_LEN,
+            Self::TxPushBufLenMax(_) => ETHTOOL_A_RINGS_TX_PUSH_BUF_LEN_MAX,
+            Self::HdsThresh(_) => ETHTOOL_A_RINGS_HDS_THRESH,
+            Self::HdsThreshMax(_) => ETHTOOL_A_RINGS_HDS_THRESH_MAX,
             Self::Other(attr) => attr.kind(),
         }
     }
@@ -110,9 +125,13 @@ impl Nla for EthtoolRingAttr {
             | Self::RxJumbo(d)
             | Self::RxBufLen(d)
             | Self::CqeSize(d)
+            | Self::TxPushBufLen(d)
+            | Self::TxPushBufLenMax(d)
+            | Self::HdsThresh(d)
+            | Self::HdsThreshMax(d)
             | Self::Tx(d) => append_u32(out, *d),
             Self::TcpDataSplit(d) => out.push(u8::from(*d)),
-            Self::TxPush(d) => out.push(*d as u8),
+            Self::TxPush(d) | Self::RxPush(d) => out.push(*d as u8),
             Self::Other(ref attr) => attr.emit_value(out)?,
         }
         Ok(())
@@ -183,6 +202,28 @@ impl<'a> Parseable<NlaBuffer<'a>> for EthtoolRingAttr {
                 parse_u8(payload)
                     .context("Invalid ETHTOOL_A_RINGS_TX_PUSH value")?
                     > 0,
+            ),
+            ETHTOOL_A_RINGS_RX_PUSH => Self::RxPush(
+                parse_u8(payload)
+                    .context("Invalid ETHTOOL_A_RINGS_RX_PUSH value")?
+                    > 0,
+            ),
+            ETHTOOL_A_RINGS_TX_PUSH_BUF_LEN => Self::TxPushBufLen(
+                parse_u32(payload)
+                    .context("Invalid ETHTOOL_A_RINGS_TX_PUSH_BUF_LEN value")?,
+            ),
+            ETHTOOL_A_RINGS_TX_PUSH_BUF_LEN_MAX => {
+                Self::TxPushBufLenMax(parse_u32(payload).context(
+                    "Invalid ETHTOOL_A_RINGS_TX_PUSH_BUF_LEN_MAX value",
+                )?)
+            }
+            ETHTOOL_A_RINGS_HDS_THRESH => Self::HdsThresh(
+                parse_u32(payload)
+                    .context("Invalid ETHTOOL_A_RINGS_HDS_THRESH value")?,
+            ),
+            ETHTOOL_A_RINGS_HDS_THRESH_MAX => Self::HdsThreshMax(
+                parse_u32(payload)
+                    .context("Invalid ETHTOOL_A_RINGS_HDS_THRESH_MAX value")?,
             ),
             kind => Self::Other(
                 DefaultNla::parse(buf)

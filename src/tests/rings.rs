@@ -9,8 +9,6 @@
 // packet is parsed into the expected attributes and emitted back byte for
 // byte.
 
-use netlink_packet_core::DefaultNla;
-
 use super::parse_and_round_trip;
 use crate::{
     EthtoolAttr, EthtoolCmd, EthtoolHeaderAttr, EthtoolMessage,
@@ -57,21 +55,9 @@ fn test_parsing_rings_netdevsim() {
                     EthtoolTcpDataSplit::Enabled
                 )),
                 EthtoolAttr::Ring(EthtoolRingAttr::TxPush(false)),
-                // ETHTOOL_A_RINGS_RX_PUSH (14)
-                EthtoolAttr::Ring(EthtoolRingAttr::Other(DefaultNla::new(
-                    14,
-                    vec![0]
-                ))),
-                // ETHTOOL_A_RINGS_HDS_THRESH (17)
-                EthtoolAttr::Ring(EthtoolRingAttr::Other(DefaultNla::new(
-                    17,
-                    vec![0, 0, 0, 0]
-                ))),
-                // ETHTOOL_A_RINGS_HDS_THRESH_MAX (18)
-                EthtoolAttr::Ring(EthtoolRingAttr::Other(DefaultNla::new(
-                    18,
-                    vec![0, 4, 0, 0]
-                ))),
+                EthtoolAttr::Ring(EthtoolRingAttr::RxPush(false)),
+                EthtoolAttr::Ring(EthtoolRingAttr::HdsThresh(0)),
+                EthtoolAttr::Ring(EthtoolRingAttr::HdsThreshMax(1024)),
             ],
         }
     );
@@ -106,11 +92,35 @@ fn test_parsing_rings_virtio() {
                 EthtoolAttr::Ring(EthtoolRingAttr::TxMax(256)),
                 EthtoolAttr::Ring(EthtoolRingAttr::Tx(256)),
                 EthtoolAttr::Ring(EthtoolRingAttr::TxPush(false)),
-                // ETHTOOL_A_RINGS_RX_PUSH (14)
-                EthtoolAttr::Ring(EthtoolRingAttr::Other(DefaultNla::new(
-                    14,
-                    vec![0]
-                ))),
+                EthtoolAttr::Ring(EthtoolRingAttr::RxPush(false)),
+            ],
+        }
+    );
+}
+
+#[test]
+fn test_ring_all_new_attributes() {
+    let raw: Vec<u8> = vec![
+        0x10, 0x01, 0x00, 0x00, // RINGS_GET_REPLY
+        0x05, 0x00, 0x0e, 0x00, 0x01, 0x00, 0x00, 0x00, // RX_PUSH
+        0x08, 0x00, 0x0f, 0x00, 0x40, 0x00, 0x00, 0x00, // TX_PUSH_BUF_LEN
+        0x08, 0x00, 0x10, 0x00, 0x00, 0x01, 0x00, 0x00, // PUSH_BUF_MAX
+        0x08, 0x00, 0x11, 0x00, 0x80, 0x00, 0x00, 0x00, // HDS_THRESH
+        0x08, 0x00, 0x12, 0x00, 0x00, 0x04, 0x00, 0x00, // HDS_MAX
+    ];
+
+    let msg = parse_and_round_trip(&raw);
+
+    assert_eq!(
+        msg,
+        EthtoolMessage {
+            cmd: EthtoolCmd::RingGetReply,
+            attrs: vec![
+                EthtoolAttr::Ring(EthtoolRingAttr::RxPush(true)),
+                EthtoolAttr::Ring(EthtoolRingAttr::TxPushBufLen(64)),
+                EthtoolAttr::Ring(EthtoolRingAttr::TxPushBufLenMax(256)),
+                EthtoolAttr::Ring(EthtoolRingAttr::HdsThresh(128)),
+                EthtoolAttr::Ring(EthtoolRingAttr::HdsThreshMax(1024)),
             ],
         }
     );
