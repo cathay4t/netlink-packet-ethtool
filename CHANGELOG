@@ -13,6 +13,7 @@
 - Parse FEC notifications as `EthtoolCmd::FecNotify`.
 - Parse link mode notifications as `EthtoolCmd::LinkModeNotify`.
 - Parse pause notifications as `EthtoolCmd::PauseNotify`.
+- Parse ring notifications as `EthtoolCmd::RingNotify`.
 
 ## [1.0.0-rc2] - 2026-12-25
 ### Breaking changes

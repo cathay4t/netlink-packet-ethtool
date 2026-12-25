@@ -99,6 +99,57 @@ fn test_parsing_rings_virtio() {
 }
 
 #[test]
+fn test_parsing_rings_notify() {
+    // Notification emitted by `ethtool -G eni1np1 rx 256`, captured from
+    // the ethtool monitor multicast group on Linux 7.3.
+    let raw: Vec<u8> = vec![
+        0x11, 0x01, 0x00, 0x00, 0x18, 0x00, 0x01, 0x80, 0x08, 0x00, 0x01, 0x00,
+        0xa4, 0x01, 0x00, 0x00, 0x0c, 0x00, 0x02, 0x00, 0x65, 0x6e, 0x69, 0x31,
+        0x6e, 0x70, 0x31, 0x00, 0x08, 0x00, 0x02, 0x00, 0x00, 0x10, 0x00, 0x00,
+        0x08, 0x00, 0x06, 0x00, 0x00, 0x01, 0x00, 0x00, 0x08, 0x00, 0x03, 0x00,
+        0x00, 0x10, 0x00, 0x00, 0x08, 0x00, 0x07, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x08, 0x00, 0x04, 0x00, 0x00, 0x10, 0x00, 0x00, 0x08, 0x00, 0x08, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x08, 0x00, 0x05, 0x00, 0x00, 0x10, 0x00, 0x00,
+        0x08, 0x00, 0x09, 0x00, 0x00, 0x02, 0x00, 0x00, 0x05, 0x00, 0x0b, 0x00,
+        0x02, 0x00, 0x00, 0x00, 0x05, 0x00, 0x0d, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x05, 0x00, 0x0e, 0x00, 0x00, 0x00, 0x00, 0x00, 0x08, 0x00, 0x11, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x08, 0x00, 0x12, 0x00, 0x00, 0x04, 0x00, 0x00,
+    ];
+
+    let msg = parse_and_round_trip(&raw);
+
+    assert_eq!(msg.cmd, EthtoolCmd::RingNotify);
+    assert_eq!(u8::from(msg.cmd), 0x11);
+    assert_eq!(
+        msg,
+        EthtoolMessage {
+            cmd: EthtoolCmd::RingNotify,
+            attrs: vec![
+                EthtoolAttr::Ring(EthtoolRingAttr::Header(vec![
+                    EthtoolHeaderAttr::DevIndex(420),
+                    EthtoolHeaderAttr::DevName("eni1np1".to_string()),
+                ])),
+                EthtoolAttr::Ring(EthtoolRingAttr::RxMax(4096)),
+                EthtoolAttr::Ring(EthtoolRingAttr::Rx(256)),
+                EthtoolAttr::Ring(EthtoolRingAttr::RxMiniMax(4096)),
+                EthtoolAttr::Ring(EthtoolRingAttr::RxMini(0)),
+                EthtoolAttr::Ring(EthtoolRingAttr::RxJumboMax(4096)),
+                EthtoolAttr::Ring(EthtoolRingAttr::RxJumbo(0)),
+                EthtoolAttr::Ring(EthtoolRingAttr::TxMax(4096)),
+                EthtoolAttr::Ring(EthtoolRingAttr::Tx(512)),
+                EthtoolAttr::Ring(EthtoolRingAttr::TcpDataSplit(
+                    EthtoolTcpDataSplit::Enabled
+                )),
+                EthtoolAttr::Ring(EthtoolRingAttr::TxPush(false)),
+                EthtoolAttr::Ring(EthtoolRingAttr::RxPush(false)),
+                EthtoolAttr::Ring(EthtoolRingAttr::HdsThresh(0)),
+                EthtoolAttr::Ring(EthtoolRingAttr::HdsThreshMax(1024)),
+            ],
+        }
+    );
+}
+
+#[test]
 fn test_ring_all_new_attributes() {
     let raw: Vec<u8> = vec![
         0x10, 0x01, 0x00, 0x00, // RINGS_GET_REPLY

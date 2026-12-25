@@ -42,6 +42,7 @@ const ETHTOOL_MSG_LINKMODES_NTF: u8 = 5;
 const ETHTOOL_MSG_RINGS_GET: u8 = 15;
 const ETHTOOL_MSG_RINGS_SET: u8 = 16;
 const ETHTOOL_MSG_RINGS_GET_REPLY: u8 = 16;
+const ETHTOOL_MSG_RINGS_NTF: u8 = 17;
 const ETHTOOL_MSG_COALESCE_GET: u8 = 19;
 const ETHTOOL_MSG_COALESCE_SET: u8 = 20;
 const ETHTOOL_MSG_COALESCE_GET_REPLY: u8 = 20;
@@ -78,6 +79,7 @@ pub enum EthtoolCmd {
     RingGet,
     RingGetReply,
     RingSet,
+    RingNotify,
     CoalesceGet,
     CoalesceGetReply,
     CoalesceSet,
@@ -120,6 +122,7 @@ impl From<EthtoolCmd> for u8 {
             EthtoolCmd::RingGet => ETHTOOL_MSG_RINGS_GET,
             EthtoolCmd::RingGetReply => ETHTOOL_MSG_RINGS_GET_REPLY,
             EthtoolCmd::RingSet => ETHTOOL_MSG_RINGS_SET,
+            EthtoolCmd::RingNotify => ETHTOOL_MSG_RINGS_NTF,
             EthtoolCmd::CoalesceGet => ETHTOOL_MSG_COALESCE_GET,
             EthtoolCmd::CoalesceGetReply => ETHTOOL_MSG_COALESCE_GET_REPLY,
             EthtoolCmd::CoalesceSet => ETHTOOL_MSG_COALESCE_SET,
@@ -260,6 +263,10 @@ impl ParseableParametrized<[u8], GenlHeader> for EthtoolMessage {
             },
             ETHTOOL_MSG_RINGS_GET_REPLY => Self {
                 cmd: EthtoolCmd::RingGetReply,
+                attrs: parse_ring_attrs(buffer)?,
+            },
+            ETHTOOL_MSG_RINGS_NTF => Self {
+                cmd: EthtoolCmd::RingNotify,
                 attrs: parse_ring_attrs(buffer)?,
             },
             ETHTOOL_MSG_COALESCE_GET_REPLY => Self {
