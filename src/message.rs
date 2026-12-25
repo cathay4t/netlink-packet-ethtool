@@ -23,6 +23,7 @@ const ETHTOOL_MSG_PAUSE_GET: u8 = 21;
 /// namespace) and the `SET` (user namespace) command.
 const ETHTOOL_MSG_PAUSE_SET: u8 = 22;
 const ETHTOOL_MSG_PAUSE_GET_REPLY: u8 = 22;
+const ETHTOOL_MSG_PAUSE_NTF: u8 = 23;
 const ETHTOOL_MSG_FEATURES_GET: u8 = 11;
 const ETHTOOL_MSG_FEATURES_SET: u8 = 12;
 const ETHTOOL_MSG_FEATURES_GET_REPLY: u8 = 11;
@@ -64,6 +65,7 @@ pub enum EthtoolCmd {
     PauseGet,
     PauseGetReply,
     PauseSet,
+    PauseNotify,
     FeatureGet,
     FeatureGetReply,
     FeatureSet,
@@ -105,6 +107,7 @@ impl From<EthtoolCmd> for u8 {
             EthtoolCmd::PauseGet => ETHTOOL_MSG_PAUSE_GET,
             EthtoolCmd::PauseGetReply => ETHTOOL_MSG_PAUSE_GET_REPLY,
             EthtoolCmd::PauseSet => ETHTOOL_MSG_PAUSE_SET,
+            EthtoolCmd::PauseNotify => ETHTOOL_MSG_PAUSE_NTF,
             EthtoolCmd::FeatureGet => ETHTOOL_MSG_FEATURES_GET,
             EthtoolCmd::FeatureGetReply => ETHTOOL_MSG_FEATURES_GET_REPLY,
             EthtoolCmd::FeatureSet => ETHTOOL_MSG_FEATURES_SET,
@@ -229,6 +232,10 @@ impl ParseableParametrized<[u8], GenlHeader> for EthtoolMessage {
         Ok(match header.cmd {
             ETHTOOL_MSG_PAUSE_GET_REPLY => Self {
                 cmd: EthtoolCmd::PauseGetReply,
+                attrs: parse_pause_attrs(buffer)?,
+            },
+            ETHTOOL_MSG_PAUSE_NTF => Self {
+                cmd: EthtoolCmd::PauseNotify,
                 attrs: parse_pause_attrs(buffer)?,
             },
             ETHTOOL_MSG_FEATURES_GET_REPLY => Self {
