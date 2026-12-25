@@ -32,9 +32,12 @@ const ETHTOOL_MSG_FEATURES_SET_REPLY: u8 = 12;
 const ETHTOOL_MSG_FEATURES_NTF: u8 = 13;
 const ETHTOOL_MSG_LINKMODES_GET: u8 = 4;
 /// The kernel uses the same numeric value for `LINKMODES_GET_REPLY` and
+/// `LINKMODES_GET`.
+const ETHTOOL_MSG_LINKMODES_GET_REPLY: u8 = 4;
+/// The kernel uses the same numeric value for `LINKMODES_NTF` and
 /// `LINKMODES_SET`.
 const ETHTOOL_MSG_LINKMODES_SET: u8 = 5;
-const ETHTOOL_MSG_LINKMODES_GET_REPLY: u8 = 4;
+const ETHTOOL_MSG_LINKMODES_NTF: u8 = 5;
 const ETHTOOL_MSG_RINGS_GET: u8 = 15;
 const ETHTOOL_MSG_RINGS_SET: u8 = 16;
 const ETHTOOL_MSG_RINGS_GET_REPLY: u8 = 16;
@@ -69,6 +72,7 @@ pub enum EthtoolCmd {
     LinkModeGet,
     LinkModeGetReply,
     LinkModeSet,
+    LinkModeNotify,
     RingGet,
     RingGetReply,
     RingSet,
@@ -109,6 +113,7 @@ impl From<EthtoolCmd> for u8 {
             EthtoolCmd::LinkModeGet => ETHTOOL_MSG_LINKMODES_GET,
             EthtoolCmd::LinkModeGetReply => ETHTOOL_MSG_LINKMODES_GET_REPLY,
             EthtoolCmd::LinkModeSet => ETHTOOL_MSG_LINKMODES_SET,
+            EthtoolCmd::LinkModeNotify => ETHTOOL_MSG_LINKMODES_NTF,
             EthtoolCmd::RingGet => ETHTOOL_MSG_RINGS_GET,
             EthtoolCmd::RingGetReply => ETHTOOL_MSG_RINGS_GET_REPLY,
             EthtoolCmd::RingSet => ETHTOOL_MSG_RINGS_SET,
@@ -240,6 +245,10 @@ impl ParseableParametrized<[u8], GenlHeader> for EthtoolMessage {
             },
             ETHTOOL_MSG_LINKMODES_GET_REPLY => Self {
                 cmd: EthtoolCmd::LinkModeGetReply,
+                attrs: parse_link_mode_attrs(buffer)?,
+            },
+            ETHTOOL_MSG_LINKMODES_NTF => Self {
+                cmd: EthtoolCmd::LinkModeNotify,
                 attrs: parse_link_mode_attrs(buffer)?,
             },
             ETHTOOL_MSG_RINGS_GET_REPLY => Self {

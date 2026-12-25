@@ -31,17 +31,17 @@ fn parse_and_round_trip(raw: &[u8]) -> EthtoolMessage {
 
 #[test]
 fn unknown_command_round_trip() {
-    // ETHTOOL_MSG_LINKMODES_NTF with a header holding DEV_INDEX 2
+    // ETHTOOL_MSG_LINKINFO_NTF with a header holding DEV_INDEX 2
     let raw = [
-        0x05, 0x01, 0x00, 0x00, // cmd 5, version 1
-        0x0c, 0x00, 0x01, 0x80, // ETHTOOL_A_LINKMODES_HEADER, nested
+        0x03, 0x01, 0x00, 0x00, // cmd 3, version 1
+        0x0c, 0x00, 0x01, 0x80, // ETHTOOL_A_LINKINFO_HEADER, nested
         0x08, 0x00, 0x01, 0x00, // ETHTOOL_A_HEADER_DEV_INDEX
         0x02, 0x00, 0x00, 0x00, // 2
     ];
 
     let msg = parse_and_round_trip(&raw);
 
-    assert_eq!(msg.cmd, EthtoolCmd::Other(5));
+    assert_eq!(msg.cmd, EthtoolCmd::Other(3));
     assert_eq!(
         msg.attrs,
         vec![EthtoolAttr::Other(DefaultNla::new(
