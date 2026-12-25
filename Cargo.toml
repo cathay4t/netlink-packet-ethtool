@@ -1,6 +1,6 @@
 [package]
 name = "netlink-packet-ethtool"
-version = "1.0.0-rc1"
+version = "1.0.0-rc2"
 authors = ["Gris Ge <cnfourt@gmail.com>"]
 edition = "2021"
 rust-version = "1.77"

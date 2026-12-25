@@ -1,20 +1,19 @@
 # Changelog
-
-## [Unreleased]
-
+## [1.0.0-rc2] - 2026-12-25
 ### Breaking changes
-
-- Collapse `EthtoolBitsetValue` to `Bits { bits, no_mask }` and
-  `Compact { value, mask: Option<Vec<u32>> }`.
+ - Collapse `EthtoolBitsetValue` to `Bits { bits, no_mask }` and
+   `Compact { value, mask: Option<Vec<u32>> }`. (6247f45)
 
 ### New features
+ - Add `FeatureSet`, `RingSet`, `CoalesceSet`, `LinkModeSet`, and `FecSet`
+   command types, and parse `FEATURES_SET_REPLY` with the feature
+   attribute parser. (d390b76, 6be7d7e)
+ - Add `EthtoolBitset::iter_bits()` to iterate resolved
+   `(index, name, value)` bits from verbose and compact bitsets, with
+   no-mask and empty-name semantics handled by the iterator. (6247f45)
 
-- Add `FeatureSet`, `RingSet`, `CoalesceSet`, `LinkModeSet`, and `FecSet`
-  command types, and parse `FEATURES_SET_REPLY` with the feature
-  attribute parser.
-- Add `EthtoolBitset::iter_bits()` to iterate resolved
-  `(index, name, value)` bits from verbose and compact bitsets, with
-  no-mask and empty-name semantics handled by the iterator.
+### Bug fixes
+ - Document the new set command types in changelog. (c53decb)
 
 ## [1.0.0-rc1] - 2026-12-17
 
