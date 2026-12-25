@@ -40,6 +40,7 @@ const ETHTOOL_MSG_RINGS_GET_REPLY: u8 = 16;
 const ETHTOOL_MSG_COALESCE_GET: u8 = 19;
 const ETHTOOL_MSG_COALESCE_SET: u8 = 20;
 const ETHTOOL_MSG_COALESCE_GET_REPLY: u8 = 20;
+const ETHTOOL_MSG_COALESCE_NTF: u8 = 21;
 const ETHTOOL_MSG_TSINFO_GET: u8 = 25;
 const ETHTOOL_MSG_TSINFO_GET_REPLY: u8 = 26;
 const ETHTOOL_MSG_FEC_GET: u8 = 29;
@@ -71,6 +72,7 @@ pub enum EthtoolCmd {
     CoalesceGet,
     CoalesceGetReply,
     CoalesceSet,
+    CoalesceNotify,
     TsInfoGet,
     TsInfoGetReply,
     FecGet,
@@ -108,6 +110,7 @@ impl From<EthtoolCmd> for u8 {
             EthtoolCmd::CoalesceGet => ETHTOOL_MSG_COALESCE_GET,
             EthtoolCmd::CoalesceGetReply => ETHTOOL_MSG_COALESCE_GET_REPLY,
             EthtoolCmd::CoalesceSet => ETHTOOL_MSG_COALESCE_SET,
+            EthtoolCmd::CoalesceNotify => ETHTOOL_MSG_COALESCE_NTF,
             EthtoolCmd::TsInfoGet => ETHTOOL_MSG_TSINFO_GET,
             EthtoolCmd::TsInfoGetReply => ETHTOOL_MSG_TSINFO_GET_REPLY,
             EthtoolCmd::FecGet => ETHTOOL_MSG_FEC_GET,
@@ -235,6 +238,10 @@ impl ParseableParametrized<[u8], GenlHeader> for EthtoolMessage {
             },
             ETHTOOL_MSG_COALESCE_GET_REPLY => Self {
                 cmd: EthtoolCmd::CoalesceGetReply,
+                attrs: parse_coalesce_attrs(buffer)?,
+            },
+            ETHTOOL_MSG_COALESCE_NTF => Self {
+                cmd: EthtoolCmd::CoalesceNotify,
                 attrs: parse_coalesce_attrs(buffer)?,
             },
             ETHTOOL_MSG_TSINFO_GET_REPLY => Self {
