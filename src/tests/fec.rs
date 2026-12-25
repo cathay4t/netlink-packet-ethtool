@@ -63,6 +63,48 @@ fn test_parsing_fec_netdevsim() {
 }
 
 #[test]
+fn test_parsing_fec_notify() {
+    // Notification emitted by `ethtool --set-fec eni1np1 encoding baser`,
+    // captured from the ethtool monitor multicast group on Linux 7.3.
+    let raw: Vec<u8> = vec![
+        0x1f, 0x01, 0x00, 0x00, 0x18, 0x00, 0x01, 0x80, 0x08, 0x00, 0x01, 0x00,
+        0xa4, 0x01, 0x00, 0x00, 0x0c, 0x00, 0x02, 0x00, 0x65, 0x6e, 0x69, 0x31,
+        0x6e, 0x70, 0x31, 0x00, 0x24, 0x00, 0x02, 0x80, 0x04, 0x00, 0x01, 0x00,
+        0x08, 0x00, 0x02, 0x00, 0x7d, 0x00, 0x00, 0x00, 0x14, 0x00, 0x04, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x05, 0x00, 0x03, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x08, 0x00, 0x04, 0x00, 0x33, 0x00, 0x00, 0x00,
+    ];
+
+    let msg = parse_and_round_trip(&raw);
+
+    assert_eq!(msg.cmd, EthtoolCmd::FecNotify);
+    assert_eq!(u8::from(msg.cmd), 0x1f);
+    assert_eq!(
+        msg,
+        EthtoolMessage {
+            cmd: EthtoolCmd::FecNotify,
+            attrs: vec![
+                EthtoolAttr::Fec(EthtoolFecAttr::Header(vec![
+                    EthtoolHeaderAttr::DevIndex(420),
+                    EthtoolHeaderAttr::DevName("eni1np1".to_string()),
+                ])),
+                EthtoolAttr::Fec(EthtoolFecAttr::Modes(EthtoolBitset {
+                    size: 125,
+                    value: EthtoolBitsetValue::Compact {
+                        value: vec![0, 0, 0, 0],
+                        mask: None,
+                    },
+                    other_attrs: vec![],
+                })),
+                EthtoolAttr::Fec(EthtoolFecAttr::Auto(false)),
+                EthtoolAttr::Fec(EthtoolFecAttr::Active(EthtoolFecMode::Baser)),
+            ],
+        }
+    );
+}
+
+#[test]
 fn test_parsing_fec_baser() {
     let raw: Vec<u8> = vec![
         0x1e, 0x01, 0x00, 0x00, 0x18, 0x00, 0x01, 0x80, 0x08, 0x00, 0x01, 0x00,

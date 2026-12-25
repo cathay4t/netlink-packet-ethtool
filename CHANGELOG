@@ -10,6 +10,7 @@
 - Parse channel notifications as `EthtoolCmd::ChannelNotify`.
 - Parse coalesce notifications as `EthtoolCmd::CoalesceNotify`.
 - Parse feature notifications as `EthtoolCmd::FeatureNotify`.
+- Parse FEC notifications as `EthtoolCmd::FecNotify`.
 
 ## [1.0.0-rc2] - 2026-12-25
 ### Breaking changes

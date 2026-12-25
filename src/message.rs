@@ -47,6 +47,7 @@ const ETHTOOL_MSG_TSINFO_GET_REPLY: u8 = 26;
 const ETHTOOL_MSG_FEC_GET: u8 = 29;
 const ETHTOOL_MSG_FEC_SET: u8 = 30;
 const ETHTOOL_MSG_FEC_GET_REPLY: u8 = 30;
+const ETHTOOL_MSG_FEC_NTF: u8 = 31;
 const ETHTOOL_MSG_CHANNELS_GET: u8 = 17;
 const ETHTOOL_MSG_CHANNELS_GET_REPLY: u8 = 18;
 const ETHTOOL_MSG_CHANNELS_SET: u8 = 18;
@@ -80,6 +81,7 @@ pub enum EthtoolCmd {
     FecGet,
     FecGetReply,
     FecSet,
+    FecNotify,
     ChannelGet,
     ChannelGetReply,
     ChannelSet,
@@ -119,6 +121,7 @@ impl From<EthtoolCmd> for u8 {
             EthtoolCmd::FecGet => ETHTOOL_MSG_FEC_GET,
             EthtoolCmd::FecGetReply => ETHTOOL_MSG_FEC_GET_REPLY,
             EthtoolCmd::FecSet => ETHTOOL_MSG_FEC_SET,
+            EthtoolCmd::FecNotify => ETHTOOL_MSG_FEC_NTF,
             EthtoolCmd::ChannelGet => ETHTOOL_MSG_CHANNELS_GET,
             EthtoolCmd::ChannelGetReply => ETHTOOL_MSG_CHANNELS_GET_REPLY,
             EthtoolCmd::ChannelSet => ETHTOOL_MSG_CHANNELS_SET,
@@ -257,6 +260,10 @@ impl ParseableParametrized<[u8], GenlHeader> for EthtoolMessage {
             },
             ETHTOOL_MSG_FEC_GET_REPLY => Self {
                 cmd: EthtoolCmd::FecGetReply,
+                attrs: parse_fec_attrs(buffer)?,
+            },
+            ETHTOOL_MSG_FEC_NTF => Self {
+                cmd: EthtoolCmd::FecNotify,
                 attrs: parse_fec_attrs(buffer)?,
             },
             ETHTOOL_MSG_CHANNELS_GET_REPLY => Self {
