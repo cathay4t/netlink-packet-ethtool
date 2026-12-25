@@ -7,6 +7,7 @@
 - Add the missing ring attribute types `EthtoolRingAttr::RxPush`,
   `EthtoolRingAttr::TxPushBufLen`, `EthtoolRingAttr::TxPushBufLenMax`,
   `EthtoolRingAttr::HdsThresh`, and `EthtoolRingAttr::HdsThreshMax`.
+- Parse channel notifications as `EthtoolCmd::ChannelNotify`.
 
 ## [1.0.0-rc2] - 2026-12-25
 ### Breaking changes

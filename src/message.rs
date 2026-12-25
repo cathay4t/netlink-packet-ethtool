@@ -48,6 +48,7 @@ const ETHTOOL_MSG_FEC_GET_REPLY: u8 = 30;
 const ETHTOOL_MSG_CHANNELS_GET: u8 = 17;
 const ETHTOOL_MSG_CHANNELS_GET_REPLY: u8 = 18;
 const ETHTOOL_MSG_CHANNELS_SET: u8 = 18;
+const ETHTOOL_MSG_CHANNELS_NTF: u8 = 19;
 const ETHTOOL_MSG_MODULE_EEPROM_GET: u8 = 31;
 const ETHTOOL_MSG_MODULE_EEPROM_GET_REPLY: u8 = 32;
 
@@ -78,6 +79,7 @@ pub enum EthtoolCmd {
     ChannelGet,
     ChannelGetReply,
     ChannelSet,
+    ChannelNotify,
     ModuleEepromGet,
     ModuleEepromGetReply,
     /// Command unknown to this crate, e.g. a notification. Parsed values
@@ -114,6 +116,7 @@ impl From<EthtoolCmd> for u8 {
             EthtoolCmd::ChannelGet => ETHTOOL_MSG_CHANNELS_GET,
             EthtoolCmd::ChannelGetReply => ETHTOOL_MSG_CHANNELS_GET_REPLY,
             EthtoolCmd::ChannelSet => ETHTOOL_MSG_CHANNELS_SET,
+            EthtoolCmd::ChannelNotify => ETHTOOL_MSG_CHANNELS_NTF,
             EthtoolCmd::ModuleEepromGet => ETHTOOL_MSG_MODULE_EEPROM_GET,
             EthtoolCmd::ModuleEepromGetReply => {
                 ETHTOOL_MSG_MODULE_EEPROM_GET_REPLY
@@ -244,6 +247,10 @@ impl ParseableParametrized<[u8], GenlHeader> for EthtoolMessage {
             },
             ETHTOOL_MSG_CHANNELS_GET_REPLY => Self {
                 cmd: EthtoolCmd::ChannelGetReply,
+                attrs: parse_channel_attrs(buffer)?,
+            },
+            ETHTOOL_MSG_CHANNELS_NTF => Self {
+                cmd: EthtoolCmd::ChannelNotify,
                 attrs: parse_channel_attrs(buffer)?,
             },
             ETHTOOL_MSG_MODULE_EEPROM_GET_REPLY => Self {

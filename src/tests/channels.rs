@@ -163,6 +163,34 @@ fn test_parsing_channels_netdevsim() {
 }
 
 #[test]
+fn test_parsing_channels_notify() {
+    // Notification emitted by `ethtool -L eni1np1 combined 1`, captured
+    // from the ethtool monitor multicast group on Linux 7.3.
+    let raw: Vec<u8> = vec![
+        0x13, 0x01, 0x00, 0x00, 0x18, 0x00, 0x01, 0x80, 0x08, 0x00, 0x01, 0x00,
+        0xa4, 0x01, 0x00, 0x00, 0x0c, 0x00, 0x02, 0x00, 0x65, 0x6e, 0x69, 0x31,
+        0x6e, 0x70, 0x31, 0x00, 0x08, 0x00, 0x05, 0x00, 0x04, 0x00, 0x00, 0x00,
+        0x08, 0x00, 0x09, 0x00, 0x01, 0x00, 0x00, 0x00,
+    ];
+
+    let msg = parse_and_round_trip(&raw);
+
+    assert_eq!(msg.cmd, EthtoolCmd::ChannelNotify);
+    assert_eq!(u8::from(msg.cmd), 0x13);
+    assert_eq!(
+        msg.attrs,
+        vec![
+            EthtoolAttr::Channel(EthtoolChannelAttr::Header(vec![
+                EthtoolHeaderAttr::DevIndex(420),
+                EthtoolHeaderAttr::DevName("eni1np1".to_string()),
+            ])),
+            EthtoolAttr::Channel(EthtoolChannelAttr::CombinedMax(4)),
+            EthtoolAttr::Channel(EthtoolChannelAttr::CombinedCount(1)),
+        ]
+    );
+}
+
+#[test]
 fn test_parsing_channels_veth() {
     let raw: Vec<u8> = vec![
         0x12, 0x01, 0x00, 0x00, 0x18, 0x00, 0x01, 0x80, 0x08, 0x00, 0x01, 0x00,
