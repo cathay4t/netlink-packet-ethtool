@@ -44,7 +44,10 @@ fn test_parsing_link_modes_virtio() {
                 EthtoolAttr::LinkMode(EthtoolLinkModeAttr::Ours(
                     EthtoolBitset {
                         size: 125,
-                        value: EthtoolBitsetValue::Bits(vec![]),
+                        value: EthtoolBitsetValue::Bits {
+                            bits: vec![],
+                            no_mask: false
+                        },
                         other_attrs: vec![],
                     }
                 )),
@@ -88,7 +91,10 @@ fn test_parsing_link_modes_veth() {
                 EthtoolAttr::LinkMode(EthtoolLinkModeAttr::Ours(
                     EthtoolBitset {
                         size: 125,
-                        value: EthtoolBitsetValue::Bits(vec![]),
+                        value: EthtoolBitsetValue::Bits {
+                            bits: vec![],
+                            no_mask: false
+                        },
                         other_attrs: vec![],
                     }
                 )),

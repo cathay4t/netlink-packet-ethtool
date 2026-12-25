@@ -52,26 +52,29 @@ fn test_parsing_tsinfo_virtio() {
         msg.attrs[1],
         EthtoolAttr::TsInfo(EthtoolTsInfoAttr::Timestamping(EthtoolBitset {
             size: 19,
-            value: EthtoolBitsetValue::BitsNoMask(vec![
-                EthtoolBit {
-                    index: Some(1),
-                    name: Some("software-transmit".to_string()),
-                    value: true,
-                    other_attrs: vec![],
-                },
-                EthtoolBit {
-                    index: Some(3),
-                    name: Some("software-receive".to_string()),
-                    value: true,
-                    other_attrs: vec![],
-                },
-                EthtoolBit {
-                    index: Some(4),
-                    name: Some("software-system-clock".to_string()),
-                    value: true,
-                    other_attrs: vec![],
-                },
-            ]),
+            value: EthtoolBitsetValue::Bits {
+                bits: vec![
+                    EthtoolBit {
+                        index: Some(1),
+                        name: Some("software-transmit".to_string()),
+                        value: true,
+                        other_attrs: vec![],
+                    },
+                    EthtoolBit {
+                        index: Some(3),
+                        name: Some("software-receive".to_string()),
+                        value: true,
+                        other_attrs: vec![],
+                    },
+                    EthtoolBit {
+                        index: Some(4),
+                        name: Some("software-system-clock".to_string()),
+                        value: true,
+                        other_attrs: vec![],
+                    },
+                ],
+                no_mask: true
+            },
             other_attrs: vec![],
         }))
     );
@@ -112,20 +115,23 @@ fn test_parsing_tsinfo_netdevsim() {
         msg.attrs[1],
         EthtoolAttr::TsInfo(EthtoolTsInfoAttr::Timestamping(EthtoolBitset {
             size: 19,
-            value: EthtoolBitsetValue::BitsNoMask(vec![
-                EthtoolBit {
-                    index: Some(3),
-                    name: Some("software-receive".to_string()),
-                    value: true,
-                    other_attrs: vec![],
-                },
-                EthtoolBit {
-                    index: Some(4),
-                    name: Some("software-system-clock".to_string()),
-                    value: true,
-                    other_attrs: vec![],
-                },
-            ]),
+            value: EthtoolBitsetValue::Bits {
+                bits: vec![
+                    EthtoolBit {
+                        index: Some(3),
+                        name: Some("software-receive".to_string()),
+                        value: true,
+                        other_attrs: vec![],
+                    },
+                    EthtoolBit {
+                        index: Some(4),
+                        name: Some("software-system-clock".to_string()),
+                        value: true,
+                        other_attrs: vec![],
+                    },
+                ],
+                no_mask: true
+            },
             other_attrs: vec![],
         }))
     );

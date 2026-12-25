@@ -44,12 +44,15 @@ fn test_parsing_fec_netdevsim() {
                 ])),
                 EthtoolAttr::Fec(EthtoolFecAttr::Modes(EthtoolBitset {
                     size: 125,
-                    value: EthtoolBitsetValue::BitsNoMask(vec![EthtoolBit {
-                        index: Some(50),
-                        name: Some("RS".to_string()),
-                        value: true,
-                        other_attrs: vec![],
-                    }]),
+                    value: EthtoolBitsetValue::Bits {
+                        bits: vec![EthtoolBit {
+                            index: Some(50),
+                            name: Some("RS".to_string()),
+                            value: true,
+                            other_attrs: vec![],
+                        }],
+                        no_mask: true
+                    },
                     other_attrs: vec![],
                 })),
                 EthtoolAttr::Fec(EthtoolFecAttr::Auto(false)),
@@ -86,12 +89,15 @@ fn test_parsing_fec_baser() {
                 ])),
                 EthtoolAttr::Fec(EthtoolFecAttr::Modes(EthtoolBitset {
                     size: 125,
-                    value: EthtoolBitsetValue::BitsNoMask(vec![EthtoolBit {
-                        index: Some(51),
-                        name: Some("BASER".to_string()),
-                        value: true,
-                        other_attrs: vec![],
-                    }]),
+                    value: EthtoolBitsetValue::Bits {
+                        bits: vec![EthtoolBit {
+                            index: Some(51),
+                            name: Some("BASER".to_string()),
+                            value: true,
+                            other_attrs: vec![],
+                        }],
+                        no_mask: true
+                    },
                     other_attrs: vec![],
                 })),
                 EthtoolAttr::Fec(EthtoolFecAttr::Auto(false)),
