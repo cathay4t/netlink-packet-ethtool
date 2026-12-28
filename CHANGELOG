@@ -1,22 +1,27 @@
 # Changelog
 
-## [Unreleased]
+## [1.0.0-rc3] - 2026-12-28
+### Breaking changes
+- N/A
 
 ### New features
-
 - Support `ETHTOOL_MSG_LINKSTATE_GET` and
   `ETHTOOL_MSG_LINKSTATE_GET_REPLY` with `EthtoolCmd::LinkStateGet`,
-  `EthtoolCmd::LinkStateGetReply`, and `EthtoolLinkStateAttr`.
+  `EthtoolCmd::LinkStateGetReply`, and `EthtoolLinkStateAttr`. (61eb462)
 - Add the missing ring attribute types `EthtoolRingAttr::RxPush`,
   `EthtoolRingAttr::TxPushBufLen`, `EthtoolRingAttr::TxPushBufLenMax`,
   `EthtoolRingAttr::HdsThresh`, and `EthtoolRingAttr::HdsThreshMax`.
-- Parse channel notifications as `EthtoolCmd::ChannelNotify`.
-- Parse coalesce notifications as `EthtoolCmd::CoalesceNotify`.
-- Parse feature notifications as `EthtoolCmd::FeatureNotify`.
-- Parse FEC notifications as `EthtoolCmd::FecNotify`.
-- Parse link mode notifications as `EthtoolCmd::LinkModeNotify`.
-- Parse pause notifications as `EthtoolCmd::PauseNotify`.
-- Parse ring notifications as `EthtoolCmd::RingNotify`.
+  (f0b483e)
+- Parse channel notifications as `EthtoolCmd::ChannelNotify`. (7d5fde3)
+- Parse coalesce notifications as `EthtoolCmd::CoalesceNotify`. (cd11423)
+- Parse feature notifications as `EthtoolCmd::FeatureNotify`. (188fc3c)
+- Parse FEC notifications as `EthtoolCmd::FecNotify`. (1bbacf7)
+- Parse link mode notifications as `EthtoolCmd::LinkModeNotify`. (248ad94)
+- Parse pause notifications as `EthtoolCmd::PauseNotify`. (7d4615e)
+- Parse ring notifications as `EthtoolCmd::RingNotify`. (8887785)
+
+### Bug fixes
+- N/A
 
 ## [1.0.0-rc2] - 2026-12-25
 ### Breaking changes
