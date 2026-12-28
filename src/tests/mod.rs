@@ -5,6 +5,7 @@ mod coalesce;
 mod features;
 mod fec;
 mod link_modes;
+mod link_state;
 mod pause;
 mod rings;
 mod tsinfo;
@@ -54,6 +55,8 @@ fn unknown_command_round_trip() {
 #[test]
 fn set_command_ids() {
     assert_eq!(u8::from(EthtoolCmd::LinkModeSet), 5);
+    assert_eq!(u8::from(EthtoolCmd::LinkStateGet), 6);
+    assert_eq!(u8::from(EthtoolCmd::LinkStateGetReply), 6);
     assert_eq!(u8::from(EthtoolCmd::FeatureSet), 12);
     assert_eq!(u8::from(EthtoolCmd::FeatureSetReply), 12);
     assert_eq!(u8::from(EthtoolCmd::RingSet), 16);

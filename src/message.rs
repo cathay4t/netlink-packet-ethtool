@@ -13,6 +13,7 @@ use crate::{
     feature::{parse_feature_attrs, EthtoolFeatureAttr},
     fec::{parse_fec_attrs, EthtoolFecAttr},
     link_mode::{parse_link_mode_attrs, EthtoolLinkModeAttr},
+    link_state::{parse_link_state_attrs, EthtoolLinkStateAttr},
     pause::{parse_pause_attrs, EthtoolPauseAttr},
     ring::{parse_ring_attrs, EthtoolRingAttr},
     tsinfo::{parse_tsinfo_attrs, EthtoolTsInfoAttr},
@@ -39,6 +40,10 @@ const ETHTOOL_MSG_LINKMODES_GET_REPLY: u8 = 4;
 /// `LINKMODES_SET`.
 const ETHTOOL_MSG_LINKMODES_SET: u8 = 5;
 const ETHTOOL_MSG_LINKMODES_NTF: u8 = 5;
+const ETHTOOL_MSG_LINKSTATE_GET: u8 = 6;
+/// The kernel uses the same numeric value for `LINKSTATE_GET_REPLY` (kernel
+/// namespace) and `LINKSTATE_GET` (user namespace) command.
+const ETHTOOL_MSG_LINKSTATE_GET_REPLY: u8 = 6;
 const ETHTOOL_MSG_RINGS_GET: u8 = 15;
 const ETHTOOL_MSG_RINGS_SET: u8 = 16;
 const ETHTOOL_MSG_RINGS_GET_REPLY: u8 = 16;
@@ -76,6 +81,8 @@ pub enum EthtoolCmd {
     LinkModeGetReply,
     LinkModeSet,
     LinkModeNotify,
+    LinkStateGet,
+    LinkStateGetReply,
     RingGet,
     RingGetReply,
     RingSet,
@@ -119,6 +126,8 @@ impl From<EthtoolCmd> for u8 {
             EthtoolCmd::LinkModeGetReply => ETHTOOL_MSG_LINKMODES_GET_REPLY,
             EthtoolCmd::LinkModeSet => ETHTOOL_MSG_LINKMODES_SET,
             EthtoolCmd::LinkModeNotify => ETHTOOL_MSG_LINKMODES_NTF,
+            EthtoolCmd::LinkStateGet => ETHTOOL_MSG_LINKSTATE_GET,
+            EthtoolCmd::LinkStateGetReply => ETHTOOL_MSG_LINKSTATE_GET_REPLY,
             EthtoolCmd::RingGet => ETHTOOL_MSG_RINGS_GET,
             EthtoolCmd::RingGetReply => ETHTOOL_MSG_RINGS_GET_REPLY,
             EthtoolCmd::RingSet => ETHTOOL_MSG_RINGS_SET,
@@ -152,6 +161,7 @@ pub enum EthtoolAttr {
     Pause(EthtoolPauseAttr),
     Feature(EthtoolFeatureAttr),
     LinkMode(EthtoolLinkModeAttr),
+    LinkState(EthtoolLinkStateAttr),
     Ring(EthtoolRingAttr),
     Coalesce(EthtoolCoalesceAttr),
     TsInfo(EthtoolTsInfoAttr),
@@ -168,6 +178,7 @@ impl Nla for EthtoolAttr {
             Self::Pause(attr) => attr.kind(),
             Self::Feature(attr) => attr.kind(),
             Self::LinkMode(attr) => attr.kind(),
+            Self::LinkState(attr) => attr.kind(),
             Self::Ring(attr) => attr.kind(),
             Self::Coalesce(attr) => attr.kind(),
             Self::TsInfo(attr) => attr.kind(),
@@ -183,6 +194,7 @@ impl Nla for EthtoolAttr {
             Self::Pause(attr) => attr.emit_value(out),
             Self::Feature(attr) => attr.emit_value(out),
             Self::LinkMode(attr) => attr.emit_value(out),
+            Self::LinkState(attr) => attr.emit_value(out),
             Self::Ring(attr) => attr.emit_value(out),
             Self::Coalesce(attr) => attr.emit_value(out),
             Self::TsInfo(attr) => attr.emit_value(out),
@@ -260,6 +272,10 @@ impl ParseableParametrized<[u8], GenlHeader> for EthtoolMessage {
             ETHTOOL_MSG_LINKMODES_NTF => Self {
                 cmd: EthtoolCmd::LinkModeNotify,
                 attrs: parse_link_mode_attrs(buffer)?,
+            },
+            ETHTOOL_MSG_LINKSTATE_GET_REPLY => Self {
+                cmd: EthtoolCmd::LinkStateGetReply,
+                attrs: parse_link_state_attrs(buffer)?,
             },
             ETHTOOL_MSG_RINGS_GET_REPLY => Self {
                 cmd: EthtoolCmd::RingGetReply,

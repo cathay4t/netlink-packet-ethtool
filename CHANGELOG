@@ -4,6 +4,9 @@
 
 ### New features
 
+- Support `ETHTOOL_MSG_LINKSTATE_GET` and
+  `ETHTOOL_MSG_LINKSTATE_GET_REPLY` with `EthtoolCmd::LinkStateGet`,
+  `EthtoolCmd::LinkStateGetReply`, and `EthtoolLinkStateAttr`.
 - Add the missing ring attribute types `EthtoolRingAttr::RxPush`,
   `EthtoolRingAttr::TxPushBufLen`, `EthtoolRingAttr::TxPushBufLenMax`,
   `EthtoolRingAttr::HdsThresh`, and `EthtoolRingAttr::HdsThreshMax`.

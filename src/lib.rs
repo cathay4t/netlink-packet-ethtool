@@ -20,6 +20,7 @@ mod feature;
 mod fec;
 mod header;
 mod link_mode;
+mod link_state;
 mod message;
 mod pause;
 mod ring;
@@ -45,6 +46,7 @@ pub use self::{
         EthtoolLinkModeControllerSubordinateState, EthtoolLinkModeDuplex,
         EthtoolLinkModeRateMatching,
     },
+    link_state::EthtoolLinkStateAttr,
     message::{EthtoolAttr, EthtoolCmd, EthtoolMessage},
     pause::{EthtoolMacStatsSrc, EthtoolPauseAttr, EthtoolPauseStatAttr},
     ring::{EthtoolRingAttr, EthtoolTcpDataSplit},
